@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
-import { db, schema as s } from "@/db";
+import { lerImagem } from "@/lib/storage";
 
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
-  const [img] = await db.select().from(s.storedImages).where(eq(s.storedImages.name, name));
+  let img;
+  try { img = await lerImagem(name); } catch { return new Response("erro ao ler a imagem", { status: 502 }); }
   if (!img) return new Response("não encontrada", { status: 404 });
-  return new Response(Buffer.from(img.data, "base64"), {
-    headers: { "content-type": img.mime, "cache-control": "public, max-age=31536000, immutable" },
+  return new Response(new Uint8Array(img.corpo), {
+    headers: { "content-type": img.mime, "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable" },
   });
 }

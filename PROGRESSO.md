@@ -13,7 +13,9 @@
 - [x] 2 — gabarito integrado (`gabarito_geo.py`; testado em 2008/2015/2023: 140/140 lidos, 0 conflitos)
 - [x] 3 — preview e aprovação no admin: /admin/lotes (lotes em tabelas de rascunho; só vira público no "importar aprovadas")
 - [x] 4 — editor manual de recorte: /admin/lotes/[id]/recorte/[item] (desenhar áreas sobre a página do PDF → recorte da questão ou figura)
-- [ ] 5 — banco/infra (imagens fora do Postgres, busca, lote, endpoint protegido, jobs)
+- [ ] 5 — banco/infra, em partes:
+  - [x] 5a — imagens fora do Postgres (Cloudflare R2) + correção do formato das figuras importadas por lote
+  - [ ] 5b — busca  ·  [ ] 5c — importação em lote (várias provas de uma vez)  ·  [ ] 5d — endpoint protegido do extrator  ·  [ ] 5e — jobs
 - [ ] 6 — site (filtros, páginas públicas, celular, acessibilidade, estudo)
 - [ ] 7 — modelo local de disciplinas treinável + login/segurança + IA por botão + docs
 
@@ -73,8 +75,17 @@
 - Limites conhecidos: só questão e figura da questão (figura do TEXTO-BASE ainda não); remover figura = "Editar" na lista do lote; desenho com mouse (tela de toque não rola dentro da página).
 - Verificado: 14 testes Python (2 novos em `tests/test_paginas.py`); geometria (`src/lib/recorte.ts`) em Node, batendo com o recorte do extrator; canvas → WebP em Chromium. NÃO visto no Next rodando (sem node_modules no ambiente de desenvolvimento desta etapa): rode `npm run dev` e teste uma questão.
 
-## Próximo passo (Etapa 5: banco/infra)
-Imagens fora do Postgres (Blob/R2), busca, lote, endpoint protegido, jobs. Depois: Etapa 6 (site) e 7 (modelo local de disciplinas + login/segurança + IA por botão + docs).
+## Etapa 5a (imagens no R2)
+- Todas as gravações de imagem passam por `src/lib/storage.ts` (`guardarImagem`/`lerImagem`). Endereço continua `api/img/<nome>`: nada no banco precisa mudar.
+- COM `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` no `.env.local` (e na Vercel): imagem nova vai para `<bucket>/img/<nome>`. SEM elas: Postgres, como antes.
+- `/api/img/[name]` lê do R2 e, se não achar (ou o R2 cair), do Postgres. Só serve png/jpeg/webp.
+- BUG corrigido: o importador de lotes gravava data URL (`data:image/webp;base64,...`) e a rota esperava base64 puro com tipo png, então a figura saía corrompida. Agora `lerBase64` entende os dois formatos, inclusive as linhas que já estavam assim no banco.
+- Mover o que já está no Postgres: `npm run imagens:migrar` (só copia) e, depois de conferir o site, `npm run imagens:migrar -- --apagar` (copia, confere no R2 e só então apaga do Postgres). Pode interromper e repetir.
+- Criar o R2: Cloudflare > R2 > criar bucket (privado, sem domínio público: o site serve as imagens) > "Gerenciar tokens de API do R2" > token com "Leitura e gravação de objetos" só nesse bucket > copiar Account ID, Access Key ID e Secret.
+- Verificado: `lib/storage.ts` contra um R2 falso e um banco falso (R2 ligado/desligado, imagem antiga, data URL corrompida, R2 fora do ar, nome perigoso, tipo não-imagem). NÃO testado contra o R2 de verdade.
+
+## Próximo passo (Etapa 5b: busca)
+Depois: 5c lote de provas, 5d endpoint protegido do extrator, 5e jobs. Etapas 6 (site) e 7 (modelo de disciplinas, login/segurança, IA por botão, docs) seguem como estavam.
 
 Etapa 2: `gabarito.py` lê a GRADE por posição (texto corrido sai embaralhado), casa por etapa/ano/língua/número, guarda `status_gabarito`.
 Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos provisórios em tests/golden_disciplinas.json; checar OCR para provas 2005–2010 escaneadas.

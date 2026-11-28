@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { sincronizarProvas } from "@/lib/provas";
+import { lerBase64, mimePorNome } from "@/lib/imagem";
+import { guardarImagem } from "@/lib/storage";
 
 // trechos de SQL para o upsert (coluna do registro novo / manter o valor já salvo)
 const sqlExcluded = (col: string) => sql.raw(`excluded.${col}`);
@@ -126,8 +128,8 @@ export async function enviarProvas(_: ImportState, fd: FormData): Promise<Import
       }
       const out = (await r.json()) as JsonFile & { imagens: Record<string, string>; avisos?: string[] };
       const imgs = Object.entries(out.imagens ?? {});
-      for (const part of chunks(imgs, 20))
-        await db.insert(s.storedImages).values(part.map(([name, data]) => ({ name, data }))).onConflictDoNothing();
+      for (const part of chunks(imgs, 8))
+        await Promise.all(part.map(([name, data]) => { const b = lerBase64(data, mimePorNome(name)); return guardarImagem(name, Buffer.from(b.base64, "base64"), b.mime); }));
       const troca = (p: string) => p.replace(/^dados\/imagens\//, "api/img/");
       for (const c of out.contextos ?? []) c.imagens = (c.imagens ?? []).map(troca);
       for (const q of out.questoes) q.imagens = (q.imagens ?? []).map(troca);

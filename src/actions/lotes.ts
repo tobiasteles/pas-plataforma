@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { sincronizarProvas } from "@/lib/provas";
+import { guardarImagem } from "@/lib/storage";
 import { alertasDe, LINGUA_NOME, respostaValida, TIPO_ITEM, type Draft } from "@/lib/lotes";
 
 export type Estado = { ok?: string; error?: string } | undefined;
@@ -163,8 +164,7 @@ async function copiarImagem(sourceDir: string, rel: string, nome: string) {
   if (!arq.startsWith(base + path.sep)) throw new Error("Imagem fora da pasta do lote.");
   const buf = await fs.readFile(arq);
   const mime = MIME[path.extname(arq).toLowerCase()] ?? "application/octet-stream";
-  await db.insert(s.storedImages).values({ name: nome, data: `data:${mime};base64,${buf.toString("base64")}` }).onConflictDoNothing();
-  return `api/img/${nome}`;
+  return guardarImagem(nome, buf, mime);
 }
 
 /**

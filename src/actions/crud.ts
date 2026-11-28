@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { limparContextos, sincronizarProvas } from "@/lib/provas";
+import { guardarImagem } from "@/lib/storage";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 type ItemType = "A" | "B" | "C" | "D";
@@ -124,8 +125,7 @@ async function salvarImagens(fd: FormData): Promise<string[]> {
     if (!(f instanceof File) || f.size === 0) continue;
     const buf = Buffer.from(await f.arrayBuffer());
     const name = createHash("sha1").update(buf).digest("hex").slice(0, 16) + MIMES[f.type];
-    await db.insert(s.storedImages).values({ name, data: buf.toString("base64"), mime: f.type }).onConflictDoNothing();
-    out.push(`api/img/${name}`);
+    out.push(await guardarImagem(name, buf, f.type));
   }
   return out;
 }
