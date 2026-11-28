@@ -77,6 +77,14 @@ export const questions = pgTable("questions", {
   explanation: text("explanation"),
   difficulty: difficultyEnum("difficulty"),
   needsReview: boolean("needs_review").notNull().default(false),
+  // origem e revisão (Etapa 3)
+  source: text("source"), // regra | manual | ocr | ia:<provedor>
+  confidence: real("confidence"), // confiança da disciplina principal (0–1)
+  gabaritoStatus: text("gabarito_status"), // preliminar | definitivo | anulado
+  cropImage: text("crop_image"), // recorte do bloco original na prova (nome em stored_images)
+  batchId: integer("batch_id"), // lote de importação de onde veio
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [index("q_stage_year").on(t.stage, t.year), index("q_type").on(t.itemType)]);
 
@@ -156,6 +164,45 @@ export const courses = pgTable("courses", {
   cutoffPercent: real("cutoff_percent").notNull(), // nota de corte como % do escore máximo (0–100)
   notes: text("notes"),
 });
+
+/* ----------------------------------------------------------------------------------------------
+ * Lotes de importação (rascunho). NADA aqui aparece no site público: as consultas públicas leem
+ * só `questions`, que só recebe o que for aprovado e importado.
+ * ------------------------------------------------------------------------------------------- */
+export const importBatches = pgTable("import_batches", {
+  id: serial("id").primaryKey(),
+  label: text("label").notNull().unique(), // ex.: pas3-2023 (ou pas3-2020-p1)
+  examLabel: text("exam_label").notNull(), // ex.: PAS 3 – 2023
+  stage: stageEnum("stage").notNull(),
+  year: integer("year").notNull(),
+  subprogram: text("subprogram"),
+  sourceDir: text("source_dir").notNull(), // pasta de saída do extrator (imagens e recortes ficam lá)
+  status: text("status").notNull().default("rascunho"), // rascunho | importado
+  gabaritoStatus: text("gabarito_status"), // preliminar | definitivo | null
+  gabaritoAprovado: boolean("gabarito_aprovado").notNull().default(false),
+  report: jsonb("report").$type<Record<string, unknown>>().notNull().default({}),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  importedAt: timestamp("imported_at"),
+});
+
+export const importItems = pgTable("import_items", {
+  id: serial("id").primaryKey(),
+  batchId: integer("batch_id").notNull().references(() => importBatches.id, { onDelete: "cascade" }),
+  questionId: text("question_id").notNull(), // id padronizado, ex.: pas3-2023-q042
+  position: integer("position").notNull(),
+  status: text("status").notNull().default("pendente"), // pendente | aprovada | rejeitada
+  edited: boolean("edited").notNull().default(false), // true = você mexeu: reenviar o lote não sobrescreve
+  data: jsonb("data").$type<Record<string, any>>().notNull(), // questão como saiu do extrator + suas edições
+  original: jsonb("original").$type<Record<string, any>>().notNull(), // versão do extrator (para "desfazer")
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("import_items_batch_q").on(t.batchId, t.questionId), index("import_items_batch").on(t.batchId, t.position)]);
+
+export const importContexts = pgTable("import_contexts", {
+  batchId: integer("batch_id").notNull().references(() => importBatches.id, { onDelete: "cascade" }),
+  contextId: text("context_id").notNull(),
+  data: jsonb("data").$type<Record<string, any>>().notNull(), // { text, images[], crop_image }
+}, (t) => [primaryKey({ columns: [t.batchId, t.contextId] })]);
 
 export const questionsRelations = relations(questions, ({ one, many }) => ({
   context: one(contexts, { fields: [questions.contextId], references: [contexts.id] }),

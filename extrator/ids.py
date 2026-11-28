@@ -19,19 +19,22 @@ def etapa_cod(etapa) -> str:
     return f"pas{m.group(1)}"
 
 
-def nome_prova(etapa, ano) -> str:
-    return f"PAS {etapa_cod(etapa)[-1]} – {int(ano)}"
+def nome_prova(etapa, ano, variante=None) -> str:
+    v = f" ({variante.upper()})" if variante else ""
+    return f"PAS {etapa_cod(etapa)[-1]} – {int(ano)}{v}"
 
 
-def id_prova(etapa, ano) -> str:
-    return f"{etapa_cod(etapa)}-{int(ano)}"
+def id_prova(etapa, ano, variante=None) -> str:
+    """variante: 'p1', 'p2'... quando o ano teve mais de um PDF/aplicação (ex.: 2020 e 2021)."""
+    v = f"-{variante}" if variante else ""
+    return f"{etapa_cod(etapa)}-{int(ano)}{v}"
 
 
-def id_questao(etapa, ano, numero, lingua=None) -> str:
+def id_questao(etapa, ano, numero, lingua=None, variante=None) -> str:
     lg = f"{lingua}-" if lingua else ""
-    return f"{id_prova(etapa, ano)}-{lg}q{int(numero):03d}"
+    return f"{id_prova(etapa, ano, variante)}-{lg}q{int(numero):03d}"
 
 
-def id_contexto(etapa, ano, n, lingua=None) -> str:
+def id_contexto(etapa, ano, n, lingua=None, variante=None) -> str:
     lg = f"{lingua}-" if lingua else ""
-    return f"{id_prova(etapa, ano)}-{lg}c{int(n):03d}"
+    return f"{id_prova(etapa, ano, variante)}-{lg}c{int(n):03d}"

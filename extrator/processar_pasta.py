@@ -14,6 +14,8 @@ from pathlib import Path
 from extrair_geo import extrair_prova
 from classificar_v2 import classificar_prova, carregar_lexico
 import relatorio
+import gabarito_geo
+import renderizar_paginas
 
 META_FIG_MEDIA = 1.5
 
@@ -36,15 +38,55 @@ def main(argv=None):
         except Exception as e:  # uma prova ruim não derruba o lote
             falhas.append(f"{p.name}: erro ao extrair ({type(e).__name__}: {e})")
             continue
+        gpath = gabarito_geo.achar_gabarito(p)
+        grel = None
+        if gpath:
+            try:
+                gab = gabarito_geo.ler_gabarito(gpath)
+                grel = gabarito_geo.aplicar_gabarito(r, gab)
+            except Exception as e:
+                falhas.append(f"{gpath.name}: erro ao ler o gabarito ({type(e).__name__}: {e})")
         classificar_prova(r["questoes"], r["contextos"], lex)
         rel = relatorio.gerar(r)
+        rel["gabarito"] = grel
         pasta = Path(a.saida) / r["meta"]["id_prova"]
         (pasta / "prova.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
         (pasta / "relatorio.json").write_text(json.dumps(rel, ensure_ascii=False, indent=1), encoding="utf-8")
         (pasta / "relatorio.md").write_text(relatorio.resumo_texto(rel), encoding="utf-8")
+        if not a.sem_imagens:  # páginas inteiras para o editor manual de recorte (Etapa 4)
+            try:
+                renderizar_paginas.renderizar(p, pasta)
+            except Exception as e:  # não derruba a prova: dá para rodar renderizar_paginas.py depois
+                print(f"   aviso: não consegui gerar as páginas para o editor de recorte ({type(e).__name__}: {e})")
+        if grel:
+            pasta_g = Path(a.saida) / r["meta"]["id_prova"]
+            (pasta_g / "gabarito.json").write_text(json.dumps(
+                {"arquivo": gab["arquivo"], "status": gab["status"], "caderno": gab["caderno"], "aplicacao": gab["aplicacao"],
+                 "itens": {f"{(lg or '')}{n}": {k: v for k, v in it.items() if k not in ("lingua", "numero")}
+                           for (lg, n), it in gab["itens"].items()}}, ensure_ascii=False, indent=1), encoding="utf-8")
+            (pasta_g / "gabarito_preview.md").write_text(gabarito_geo.preview_md(r, grel), encoding="utf-8")
+            print(f"   gabarito {grel['status']}: {grel['com_gabarito']}/{grel['questoes']} ({grel['pct_com_gabarito']}% das esperadas), "
+                  f"{grel['discursivas']} discursivas, {grel['anuladas']} anuladas, {len(grel['conflitos'])} conflitos, "
+                  f"{len(grel['tipos_corrigidos_pelo_gabarito'])} tipos corrigidos")
+            if grel["pct_com_gabarito"] < 90:
+                falhas.append(f"{p.name}: só {grel['pct_com_gabarito']}% com gabarito (meta 90%); faltam {grel['sem_gabarito'][:8]}")
+            for av in grel["avisos"]:
+                print("   aviso gabarito:", av)
+        else:
+            print("   (sem PDF de gabarito ao lado: questões ficam sem resposta)")
         resumo.append(rel)
         print(f"{r['meta']['id_prova']}: {rel['itens_extraidos']} itens, {rel['revisar']} p/ revisar, "
               f"figuras/questão {rel['figuras_por_questao_media']}, lacunas {len(rel['lacunas'])}")
+        ids_q = [q["id"] for q in r["questoes"]]
+        if len(ids_q) != len(set(ids_q)):
+            dup = sorted({i for i in ids_q if ids_q.count(i) > 1})
+            falhas.append(f"{p.name}: {len(dup)} ids repetidos (ex.: {dup[:3]}): o extrator leu o mesmo item mais de uma vez")
+        sem_texto = [a for a in r["meta"]["avisos"] if "sem_texto" in a["aviso"]]
+        if rel["itens_extraidos"] == 0 or len(sem_texto) >= max(2, r["meta"]["paginas"] // 2):
+            falhas.append(f"{p.name}: {rel['itens_extraidos']} itens e {len(sem_texto)}/{r['meta']['paginas']} páginas sem texto -> provável PDF ESCANEADO (precisa de OCR; ainda não implementado)")
+        provavel = {1: 120, 2: 130}.get(r["meta"]["etapa"]) if not r["meta"].get("variante") else None
+        if provavel and rel["itens_extraidos"] != provavel:
+            print(f"   aviso: PAS{r['meta']['etapa']} costuma ter {provavel} itens; veio {rel['itens_extraidos']} (confira; edições antigas podem ser menores)")
         if rel["itens_esperados"] and rel["itens_extraidos"] != rel["itens_esperados"]:
             falhas.append(f"{p.name}: {rel['itens_extraidos']} itens extraídos, esperados {rel['itens_esperados']} (lacunas: {rel['lacunas'][:10]})")
         if rel["figuras_por_questao_media"] > META_FIG_MEDIA:

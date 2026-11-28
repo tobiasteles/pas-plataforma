@@ -10,9 +10,9 @@
 ## Etapas
 - [x] 0 — chaves expostas (REVOGAR!), .gitignore, plano, diagnóstico confirmado
 - [x] 1 — extrator por geometria + classificação v1 + CLI + testes (este arquivo descreve)
-- [ ] 2 — gabarito integrado (casar por caderno/etapa/número; preliminar/definitivo/anulado)
-- [ ] 3 — preview e aprovação no admin (+ correção de disciplina em lote)
-- [ ] 4 — editor manual de recorte
+- [x] 2 — gabarito integrado (`gabarito_geo.py`; testado em 2008/2015/2023: 140/140 lidos, 0 conflitos)
+- [x] 3 — preview e aprovação no admin: /admin/lotes (lotes em tabelas de rascunho; só vira público no "importar aprovadas")
+- [x] 4 — editor manual de recorte: /admin/lotes/[id]/recorte/[item] (desenhar áreas sobre a página do PDF → recorte da questão ou figura)
 - [ ] 5 — banco/infra (imagens fora do Postgres, busca, lote, endpoint protegido, jobs)
 - [ ] 6 — site (filtros, páginas públicas, celular, acessibilidade, estudo)
 - [ ] 7 — modelo local de disciplinas treinável + login/segurança + IA por botão + docs
@@ -37,6 +37,44 @@
 - Gabaritos 2015 são PRELIMINARES (caderno Salgado); 2008 e 2023 definitivos; X/"anular" = anulado; B vira número (ex.: 742); D = discursiva.
 - PDFs sem texto (capas) só geram aviso; OCR de verdade ainda NÃO implementado (Tesseract sem idioma `por` no ambiente).
 
-## Próximo passo
+## Etapa 1b (provas reais do Tobias, 10 PDFs: PAS3 2008/09/10/13/14/15/16/19(=Subprograma 2017)/23 + PAS1 2013)
+- Todas dão o nº certo de itens: PAS3 = 140 (2009 e 2010 = 150, parte II vai até o 130); PAS1 2013 = 120.
+- Corrigido: nº de item como (cid:N) (1–9 = cid 2–10, 0 = cid 11); calha entre colunas calculada por página; faixa de língua em IMAGEM
+  (língua detectada pelo texto); item 10 de língua que vem antes dos itens 6–9; imagem fatiada em tiras de 1 pt; capa de instruções;
+  ids com variante `-p1/-p2`; recorte limitado a 16000 px; diagnosticar.py.
+- Ainda sem provas escaneadas de verdade para testar OCR; PAS1/PAS2 antigos (2005–2011) não foram reenviados.
+
+## Etapa 2 (gabarito)
+- `gabarito_geo.py` lê a grade PELA POSIÇÃO (cada caractere vai para a célula do item mais próxima em x). Casa por (língua, número); idiomas pela ordem da legenda/rótulos.
+- Guarda status (preliminar/definitivo), caderno, anulado (X/"anular"), discursiva ("tipo D" → `gabarito_obs`), numérico em 3 dígitos ("054").
+- Confere o tipo da questão com o gabarito (numérico ⇒ tipo B, letra A/B/D ⇒ tipo C, "tipo D" ⇒ discursiva) e corrige quando inequívoco.
+- `processar_pasta.py` procura `...-gabarito-...pdf` ao lado de cada `...-prova-...pdf`; gera `gabarito.json` e `gabarito_preview.md`; falha se < 90% com gabarito.
+
+## Rodada com a biblioteca inteira do Tobias (66 PDFs de prova)
+- 36 provas completas + gabarito >= 90% (~4.770 questões, ~83% do total extraído); 11 conflitos nelas.
+- Pendentes: 2011 (0–1 itens nas 3 etapas), 2017 (PAS1 54, PAS2 29, PAS3 86 itens, tudo marcado revisar), PAS2 2009 (28), PAS1 2005 (15),
+  PAS2 2014 (gabarito 84%), provas _p1/_p2 de 2020/2021/2025 (p2 agora começa no item 11; falta conferir com os PDFs reais).
+- Para diagnosticar: `python diagnosticar.py ARQUIVO.pdf` (prova) e `python gabarito_geo.py ARQUIVO.pdf` (gabarito).
+
+## Etapa 3 (preview e aprovação)
+- Tabelas `import_batches`, `import_items`, `import_contexts` (rascunho, jsonb) + colunas novas em `questions` (source, confidence, gabarito_status, crop_image, batch_id, reviewed_at/by). Aplicar com `npm run db:push` (ou `drizzle/0001_lotes_importacao.sql`).
+- Fluxo: extrator grava `extrator/SAIDA/<prova>/` → admin cria o lote lendo essa pasta → revisa (filtros, edição, disciplina em lote, atalhos) → aprova → "Importar aprovadas".
+- Reenviar um lote NÃO sobrescreve o que foi editado/aprovado/excluído; importar NÃO duplica (pula as que já existem, a menos que marque "atualizar").
+- Gabarito só é gravado se for aprovado no lote. Recortes originais só vão ao banco das marcadas para revisar (ou todos, se marcar); Etapa 5 move imagens para Blob/R2.
+- Imagens do preview vêm do disco local via /api/lote/[id]/img (só admin): o preview funciona rodando `npm run dev` na máquina onde está a pasta SAIDA.
+- Verificado: tsc sem erros novos; SQL e consultas testados em Postgres local (PGlite); NÃO visto no navegador nem testado contra o Neon.
+
+## Etapa 4 (editor manual de recorte)
+- Como usar: no lote, botão **Editor de recorte** na questão → arraste áreas sobre a imagem da página (várias áreas = empilhadas na ordem da lista; ↑/↓ reordena) → **Ver prévia** → **Salvar como recorte da questão** ou **Adicionar como figura da questão**. A linha azul tracejada é a caixa que o extrator achou; "Usar as caixas do extrator" copia ela como ponto de partida.
+- `extrator/renderizar_paginas.py PROVA.pdf SAIDA/<prova>` grava `paginas/pNNN.webp` + `paginas.json` (150 dpi, a mesma escala dos recortes: pixel = pt × DPI/72). `processar_pasta.py` já chama isso sozinho (exceto com `--sem-imagens`); lotes antigos precisam rodar o comando uma vez.
+- O recorte é feito NO NAVEGADOR (canvas, resolução cheia da página, largura máx. 1000 px, WebP) e enviado para `POST /api/lote/[id]/recorte`, que valida (admin, formato pelos bytes, ≤ 6 MB, pasta do lote) e grava em `SAIDA/<prova>/manuais/`.
+- A questão vira "editada" (reenviar o lote não sobrescreve), ganha `crop_manual: true` e `recortes_manuais[]` (alvo, arquivo, caixas em pt). Recorte da questão tira o alerta "recorte gigante"; figura tira "cita figura". O importador SEMPRE leva o recorte manual para o banco (`crop_manual` entra em `precisaCrop`).
+- "Desfazer edições" volta ao que o extrator leu (o arquivo em `manuais/` fica no disco, sem uso).
+- Limites conhecidos: só questão e figura da questão (figura do TEXTO-BASE ainda não); remover figura = "Editar" na lista do lote; desenho com mouse (tela de toque não rola dentro da página).
+- Verificado: 14 testes Python (2 novos em `tests/test_paginas.py`); geometria (`src/lib/recorte.ts`) em Node, batendo com o recorte do extrator; canvas → WebP em Chromium. NÃO visto no Next rodando (sem node_modules no ambiente de desenvolvimento desta etapa): rode `npm run dev` e teste uma questão.
+
+## Próximo passo (Etapa 5: banco/infra)
+Imagens fora do Postgres (Blob/R2), busca, lote, endpoint protegido, jobs. Depois: Etapa 6 (site) e 7 (modelo local de disciplinas + login/segurança + IA por botão + docs).
+
 Etapa 2: `gabarito.py` lê a GRADE por posição (texto corrido sai embaralhado), casa por etapa/ano/língua/número, guarda `status_gabarito`.
 Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos provisórios em tests/golden_disciplinas.json; checar OCR para provas 2005–2010 escaneadas.
