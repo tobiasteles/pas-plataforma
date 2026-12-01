@@ -2,14 +2,17 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { urlImg } from "@/lib/lotes";
-import { escalaDoDpi, normalizar, pctDaCaixa, pxDaCaixa, tamanhoFinal, type Alvo, type Bbox, type Caixa, type IndicePaginas, type PaginaInfo } from "@/lib/recorte";
+import { urlImg, TIPOS, type Draft } from "@/lib/lotes";
+import { apagarItemManual, criarItemManual, definirTextoItem, extrairTextoDaArea, voltarRecorteDoExtrator } from "@/actions/lotes";
+import { escalaDoDpi, normalizar, paginaInicial, pctDaCaixa, pxDaCaixa, tamanhoFinal, type Alvo, type Bbox, type Caixa, type IndicePaginas, type ItemResumo, type PaginaInfo } from "@/lib/recorte";
 
 type Props = {
   loteId: number; itemId: number; titulo: string; enunciado: string; bloqueada: boolean;
   indice: IndicePaginas | null; sourceDir: string; sugeridas: Caixa[];
   cropAtual: string | null; cropManual: boolean; figuras: string[];
   anteriorId: number | null; proximoId: number | null;
+  paginaPedida: number | null; manual: boolean; idQuestao: string;
+  resumo: ItemResumo[]; proximaPendenteId: number | null; numeroSugerido: number; tipoPadrao: Draft["tipo"];
 };
 
 const ZOOMS = [1, 1.5, 2, 3];
@@ -19,7 +22,7 @@ export default function EditorRecorte(p: Props) {
   const router = useRouter();
   const paginas = p.indice?.paginas ?? [];
   const esc = escalaDoDpi(p.indice?.dpi ?? 150);
-  const [n, setN] = useState(() => p.sugeridas.find((s) => paginas.some((x) => x.n === s.pagina))?.pagina ?? paginas[0]?.n ?? 1);
+  const [n, setN] = useState(() => paginaInicial(paginas, p.paginaPedida, p.sugeridas));
   const [caixas, setCaixas] = useState<Caixa[]>([]);
   const [zoom, setZoom] = useState(1);
   const [ini, setIni] = useState<{ x: number; y: number } | null>(null);
@@ -31,6 +34,41 @@ export default function EditorRecorte(p: Props) {
   const areaRef = useRef<HTMLDivElement>(null);
   const cache = useRef(new Map<string, Promise<HTMLImageElement>>());
   const pg: PaginaInfo | undefined = paginas.find((x) => x.n === n);
+  const [lido, setLido] = useState<{ opcoes: { letra: string; texto: string }[] | null; avisos: string[] } | null>(null);
+  const [textoLido, setTextoLido] = useState("");
+  const [lendo, setLendo] = useState(false);
+  const [novoNum, setNovoNum] = useState(String(p.numeroSugerido));
+  const [novoTipo, setNovoTipo] = useState<Draft["tipo"]>(p.tipoPadrao);
+  const [criando, setCriando] = useState(false);
+  const [erroNovo, setErroNovo] = useState<string | null>(null);
+
+  // Lembra a última página vista neste lote: questões sem posição no PDF (as criadas à mão) abrem nela, e não na página 1.
+  const chavePagina = `recorte:pagina:${p.loteId}`;
+  const semPosicao = !p.paginaPedida && !p.sugeridas.some((s) => paginas.some((x) => x.n === s.pagina));
+  useEffect(() => {
+    if (!semPosicao) return;
+    try { const v = Number(localStorage.getItem(chavePagina)); if (v && paginas.some((x) => x.n === v)) setN(v); } catch { /* sem armazenamento */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chavePagina]);
+  useEffect(() => { try { localStorage.setItem(chavePagina, String(n)); } catch { /* sem armazenamento */ } }, [n, chavePagina]);
+
+  // Rascunho automático: o que você desenhou e ainda não salvou fica guardado neste navegador (por questão).
+  const chave = `recorte:${p.loteId}:${p.itemId}`;
+  const [restaurado, setRestaurado] = useState(false);
+  const [recuperou, setRecuperou] = useState(false);
+  useEffect(() => {
+    try {
+      const r = JSON.parse(localStorage.getItem(chave) ?? "null");
+      const ok = (Array.isArray(r) ? r : []).filter((c: Caixa) => paginas.some((x) => x.n === c?.pagina) && Array.isArray(c?.bbox) && c.bbox.length === 4 && c.bbox.every((v) => Number.isFinite(v)));
+      if (ok.length) { setCaixas(ok); setRecuperou(true); }
+    } catch { /* sem rascunho */ }
+    setRestaurado(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
+  useEffect(() => {
+    if (!restaurado) return; // não apaga o rascunho antes de lê-lo
+    try { if (caixas.length) localStorage.setItem(chave, JSON.stringify(caixas)); else localStorage.removeItem(chave); } catch { /* navegador sem armazenamento */ }
+  }, [caixas, chave, restaurado]);
 
   useEffect(() => () => { if (previa) URL.revokeObjectURL(previa); }, [previa]);
   const sobPagina = useMemo(() => caixas.map((c, i) => ({ c, i })).filter((x) => x.c.pagina === n), [caixas, n]);
@@ -113,9 +151,46 @@ export default function EditorRecorte(p: Props) {
     setOcupado(false);
   };
 
+  const criar = async () => {
+    setCriando(true); setErroNovo(null);
+    const r = await criarItemManual(p.loteId, p.itemId, Number(novoNum), novoTipo);
+    if ("error" in r) { setErroNovo(r.error); setCriando(false); } else router.push(`/admin/lotes/${p.loteId}/recorte/${r.itemId}?pagina=${n}`);
+  };
+  const lerTexto = async () => {
+    setLendo(true); setMsg(null); setLido(null);
+    const r = await extrairTextoDaArea(p.loteId, p.itemId, caixas);
+    if ("error" in r) setMsg({ tipo: "erro", texto: r.error });
+    else { setLido({ opcoes: r.opcoes, avisos: r.avisos }); setTextoLido(r.enunciado); }
+    setLendo(false);
+  };
+  const usarTexto = async () => {
+    if (p.enunciado && !window.confirm("Esta questão já tem texto. Substituir pelo texto extraído?")) return;
+    setOcupado(true);
+    const r = await definirTextoItem(p.itemId, textoLido, lido?.opcoes ?? null);
+    setMsg(r?.error ? { tipo: "erro", texto: r.error } : { tipo: "ok", texto: r?.ok ?? "Texto salvo." });
+    if (!r?.error) { setLido(null); router.refresh(); }
+    setOcupado(false);
+  };
+  const apagar = async () => {
+    if (!window.confirm(`Apagar de vez o item ${p.titulo}? Isso remove a questão do lote e os recortes dela. Não dá para desfazer.`)) return;
+    setOcupado(true); setMsg(null);
+    const r = await apagarItemManual(p.itemId);
+    if ("error" in r) { setMsg({ tipo: "erro", texto: r.error }); setOcupado(false); return; }
+    try { localStorage.removeItem(chave); } catch { /* ok */ }
+    router.push(r.irPara ? `/admin/lotes/${p.loteId}/recorte/${r.irPara}` : `/admin/lotes/${p.loteId}`);
+  };
+  const voltarRecorte = async () => {
+    if (!window.confirm("Tirar o recorte que você desenhou e voltar ao do extrator?")) return;
+    setOcupado(true); setMsg(null);
+    const r = await voltarRecorteDoExtrator(p.itemId);
+    setMsg(r?.error ? { tipo: "erro", texto: r.error } : { tipo: "ok", texto: r?.ok ?? "Feito." });
+    setSalvo(null); router.refresh(); setOcupado(false);
+  };
   const mover = (i: number, d: -1 | 1) => setCaixas((c) => { const j = i + d; if (j < 0 || j >= c.length) return c; const o = c.slice(); [o[i], o[j]] = [o[j], o[i]]; return o; });
   const rascunho = ini && fim ? pctDaCaixa(pg, [Math.min(ini.x, fim.x), Math.min(ini.y, fim.y), Math.max(ini.x, fim.x), Math.max(ini.y, fim.y)] as Bbox, esc) : null;
   const usarSugeridas = () => { setCaixas(p.sugeridas.map((s) => ({ pagina: s.pagina, bbox: s.bbox }))); limparPrevia(); setSalvo(null); if (p.sugeridas[0]) setN(p.sugeridas[0].pagina); };
+  const feitas = p.resumo.filter((x) => x.situacao === "feito").length;
+  const comAlerta = p.resumo.filter((x) => x.situacao === "pendente").length;
   const indicePg = paginas.findIndex((x) => x.n === n);
   const irPara = (d: number) => { const alvo = paginas[indicePg + d]; if (alvo) setN(alvo.n); };
 
@@ -158,15 +233,47 @@ export default function EditorRecorte(p: Props) {
       <aside className="space-y-3 text-sm">
         <div className="card space-y-1">
           <div className="flex items-center gap-2"><b>{p.titulo}</b>{p.cropManual && <span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-bold text-purple-900">recorte manual</span>}</div>
-          <p className="line-clamp-4 text-suave">{p.enunciado || "(sem texto extraído)"}</p>
+          {p.enunciado
+            ? <p className="line-clamp-4 text-suave">{p.enunciado}</p>
+            : <p className="text-xs text-suave">Sem texto. Marque a área da questão e use <b>Extrair texto da área</b>, ou escreva em <Link className="underline" href={`/admin/lotes/${p.loteId}?q=${encodeURIComponent(p.idQuestao)}`}>Editar, na lista do lote</Link>. Enquanto estiver vazio, o aluno vê o recorte no lugar do texto.</p>}
           <div className="flex gap-2 pt-1">
             {p.anteriorId && <Link className="btn" href={`/admin/lotes/${p.loteId}/recorte/${p.anteriorId}`}>← anterior</Link>}
             {p.proximoId && <Link className="btn" href={`/admin/lotes/${p.loteId}/recorte/${p.proximoId}`}>próxima →</Link>}
           </div>
+          {!p.proximoId && <p className="pt-1 text-xs text-suave">Esta é a última questão que o extrator achou. Faltou alguma? Use o quadro “Faltou alguma questão?” abaixo.</p>}
+        </div>
+
+        <div className="card space-y-2">
+          <div className="font-bold">Progresso do lote</div>
+          <p className="text-xs text-suave">
+            <span className="font-bold text-green-800">{feitas} feitas</span> · <span className="font-bold text-orange-800">{comAlerta} com alerta</span> · {p.resumo.length} no total.
+            Cada “Salvar” já grava na hora; sair e voltar não perde nada.
+          </p>
+          <div className="h-2 overflow-hidden rounded bg-folha" role="progressbar" aria-valuemin={0} aria-valuemax={p.resumo.length} aria-valuenow={feitas}><div className="h-full bg-mata" style={{ width: `${p.resumo.length ? (feitas / p.resumo.length) * 100 : 0}%` }} /></div>
+          {p.proximaPendenteId && p.proximaPendenteId !== p.itemId && <Link className="btn w-full" href={`/admin/lotes/${p.loteId}/recorte/${p.proximaPendenteId}`}>Ir para a próxima com alerta →</Link>}
+          <div className="flex max-h-36 flex-wrap gap-1 overflow-auto">
+            {p.resumo.map((x) => (
+              <Link key={x.id} href={`/admin/lotes/${p.loteId}/recorte/${x.id}`} title={x.situacao === "feito" ? "recorte feito" : x.situacao === "pendente" ? "com alerta" : "sem alerta"}
+                className={`rounded px-1.5 py-0.5 text-xs font-bold ${x.situacao === "feito" ? "bg-green-100 text-green-900" : x.situacao === "pendente" ? "bg-orange-100 text-orange-900" : "bg-folha text-suave"} ${x.id === p.itemId ? "ring-2 ring-mata" : ""}`}>{x.rotulo}</Link>
+            ))}
+          </div>
+          <p className="text-xs text-suave"><span className="text-green-800">verde</span> = recorte feito · <span className="text-orange-800">laranja</span> = ainda tem alerta · cinza = sem alerta</p>
+        </div>
+
+        <div className="card space-y-2">
+          <div className="font-bold">Faltou alguma questão?</div>
+          <p className="text-xs text-suave">Se o extrator não achou um item (depois da última ou no meio), crie aqui. Ela nasce vazia, abre este editor e você marca o recorte. O gabarito vem da prova, quando existe.</p>
+          <div className="grid grid-cols-[5rem_1fr] gap-2">
+            <label className="text-xs text-suave">Item nº<input className="input mt-0.5" inputMode="numeric" value={novoNum} onChange={(e) => setNovoNum(e.target.value.replace(/\D/g, "").slice(0, 3))} /></label>
+            <label className="text-xs text-suave">Tipo<select className="input mt-0.5" value={novoTipo} onChange={(e) => setNovoTipo(e.target.value as Draft["tipo"])}>{TIPOS.map((t) => <option key={t.v} value={t.v}>{t.nome}</option>)}</select></label>
+          </div>
+          <button className="btn w-full" disabled={criando || !novoNum} onClick={criar}>{criando ? "Criando…" : "Criar e abrir o editor"}</button>
+          {erroNovo && <p className="text-xs text-red-700" role="alert">{erroNovo}</p>}
         </div>
 
         <div className="card space-y-2">
           <div className="font-bold">Áreas marcadas ({caixas.length})</div>
+          {recuperou && caixas.length > 0 && !salvo && <p className="text-xs text-suave">Recuperei as áreas que você tinha marcado aqui e ainda não tinha salvado.</p>}
           {caixas.length === 0 && <p className="text-suave">Nenhuma ainda. Desenhe na página, ou use as caixas do extrator como ponto de partida.</p>}
           <ol className="space-y-1">
             {caixas.map((c, i) => (
@@ -183,7 +290,22 @@ export default function EditorRecorte(p: Props) {
             <button className="btn" disabled={!p.sugeridas.length} onClick={usarSugeridas}>Usar as caixas do extrator</button>
             <button className="btn" disabled={!caixas.length} onClick={() => { setCaixas([]); limparPrevia(); }}>Limpar</button>
           </div>
+          <button className="btn w-full" disabled={!caixas.length || lendo || ocupado || p.bloqueada} onClick={lerTexto} title="Lê o texto do PDF dentro das áreas marcadas">{lendo ? "Lendo o PDF…" : "Extrair texto da área"}</button>
         </div>
+
+        {lido && (
+          <div className="card space-y-2">
+            <div className="font-bold">Texto extraído</div>
+            {lido.avisos.map((a, i) => <p key={i} className="text-xs text-orange-800" role="alert">{a}</p>)}
+            <textarea className="input min-h-32 text-sm" value={textoLido} onChange={(e) => setTextoLido(e.target.value)} aria-label="Texto extraído (pode editar)" />
+            {lido.opcoes && <ul className="space-y-0.5 text-xs text-suave">{lido.opcoes.map((o) => <li key={o.letra}><b>{o.letra}</b> {o.texto}</li>)}</ul>}
+            <p className="text-xs text-suave">Confira com a página ao lado e corrija se precisar.{lido.opcoes ? " As 4 alternativas também serão gravadas." : ""}</p>
+            <div className="flex gap-2">
+              <button className="btn btn-primary flex-1" disabled={ocupado || (!textoLido.trim() && !lido.opcoes)} onClick={usarTexto}>Usar como texto da questão</button>
+              <button className="btn" disabled={ocupado} onClick={() => setLido(null)}>Descartar</button>
+            </div>
+          </div>
+        )}
 
         <div className="card space-y-2">
           <button className="btn w-full" disabled={!caixas.length || ocupado} onClick={verPrevia}>Ver prévia do recorte</button>
@@ -195,9 +317,17 @@ export default function EditorRecorte(p: Props) {
           {salvo && <p className="text-xs text-suave">Salvo em <code>{salvo.arquivo}</code>. {p.proximoId ? "Pode seguir para a próxima questão." : ""}</p>}
         </div>
 
+        {p.manual && !p.bloqueada && (
+          <div className="card space-y-2">
+            <div className="font-bold">Recortou errado?</div>
+            <p className="text-xs text-suave">Esta questão foi criada por você, então dá para apagá-la de vez (ela e os recortes). Depois, crie de novo com o número certo.</p>
+            <button className="btn w-full !border-red-300 !text-red-800" disabled={ocupado} onClick={apagar}>Apagar esta questão</button>
+          </div>
+        )}
+
         {(p.cropAtual || p.figuras.length > 0) && (
           <div className="card space-y-2">
-            {p.cropAtual && <><div className="font-bold">Recorte atual da questão</div>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={src(p.loteId, p.cropAtual)} alt="Recorte atual" className="max-h-60 w-full rounded border border-linha object-contain" /></>}
+            {p.cropAtual && <><div className="font-bold">Recorte atual da questão</div>{p.cropManual && !p.bloqueada && <button className="btn w-full" disabled={ocupado} onClick={voltarRecorte}>{p.manual ? "Tirar este recorte" : "Voltar ao recorte do extrator"}</button>}{/* eslint-disable-next-line @next/next/no-img-element */}<img src={src(p.loteId, p.cropAtual)} alt="Recorte atual" className="max-h-60 w-full rounded border border-linha object-contain" /></>}
             {p.figuras.length > 0 && <><div className="font-bold">Figuras da questão ({p.figuras.length})</div>
               <div className="flex flex-wrap gap-2">{p.figuras.map((f) => /* eslint-disable-next-line @next/next/no-img-element */ <img key={f} src={src(p.loteId, f)} alt="" className="h-16 rounded border border-linha" />)}</div>
               <p className="text-xs text-suave">Para tirar uma figura, use “Editar” na lista do lote.</p></>}

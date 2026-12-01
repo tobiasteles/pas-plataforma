@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, asc, desc, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
+import { condicaoBusca, limparBusca } from "@/lib/busca";
 import { excluirQuestao } from "@/actions/crud";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -12,8 +13,9 @@ export default async function AdminQuestoes({ searchParams }: { searchParams: SP
   await requireAdmin();
   const sp = await searchParams;
   const pagina = Math.max(1, Number(sp.pagina) || 1);
+  const busca = limparBusca(sp.q);
   const cond = and(
-    sp.q ? or(ilike(s.questions.id, `%${sp.q}%`), ilike(s.questions.text, `%${sp.q}%`)) : undefined,
+    busca ? or(ilike(s.questions.id, `%${busca}%`), condicaoBusca(busca)) : undefined,
     sp.prova ? eq(s.questions.examId, Number(sp.prova)) : undefined,
     sp.tipo ? eq(s.questions.itemType, sp.tipo as "A") : undefined,
     sp.filtro === "semgab" ? and(isNull(s.questions.correctAnswer), ne(s.questions.itemType, "D")) : undefined,
@@ -36,7 +38,7 @@ export default async function AdminQuestoes({ searchParams }: { searchParams: SP
         <Link href="/admin/questoes/nova" className="btn btn-primary ml-auto">Nova questão</Link>
       </div>
       <form className="grid gap-2 sm:grid-cols-[1fr_14rem_9rem_10rem_auto]">
-        <input name="q" defaultValue={sp.q} className="input" placeholder="Buscar no id ou no enunciado" />
+        <input name="q" defaultValue={sp.q} className="input" placeholder="Buscar no id, enunciado, alternativas ou texto-base" />
         <select name="prova" defaultValue={sp.prova ?? ""} className="input"><option value="">Todas as provas</option>{provas.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         <select name="tipo" defaultValue={sp.tipo ?? ""} className="input"><option value="">Todos os tipos</option><option value="A">Tipo A</option><option value="B">Tipo B</option><option value="C">Tipo C</option><option value="D">Tipo D</option></select>
         <select name="filtro" defaultValue={sp.filtro ?? ""} className="input"><option value="">Todas</option><option value="semgab">Sem gabarito</option><option value="rev">Para revisar</option></select>

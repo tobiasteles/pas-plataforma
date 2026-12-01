@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Bookmark, BookmarkCheck, BookOpen, Flag, Lightbulb, Lock, MessageSquare, Scale, Scissors, ShieldCheck, Timer } from "lucide-react";
+import { EnunciadoEmImagem, VerNaProva, textoVazio } from "@/components/RecorteDaQuestao";
 
 /* ------------------------------------------------------------------ tipos */
 export type ItemType = "A" | "B" | "C" | "D"; // A certo/errado, B numérico (000–999), C múltipla escolha, D discursiva
@@ -18,6 +19,7 @@ export type ItemData = {
   contextText?: string;
   contextImages?: string[];
   images?: string[];
+  cropImage?: string | null; // recorte da questão como está na prova (endereço sem "/" inicial)
   subjects?: { name: string; slug: string }[];
   works?: { id: number; title: string }[];
   difficulty?: "facil" | "media" | "dificil" | null;
@@ -265,10 +267,13 @@ export default function ItemCard({ item, onSubmit, saved = false, onToggleSave, 
 
           {/* ---- enunciado ---- */}
           <div>
-            <p className="max-w-[68ch] whitespace-pre-line font-leitura text-[1.0625rem] leading-[1.75] text-grafite [text-wrap:pretty]">{item.text}</p>
+            {textoVazio(item.text) && item.cropImage
+              ? <EnunciadoEmImagem src={item.cropImage} numero={item.number} />
+              : <p className="max-w-[68ch] whitespace-pre-line font-leitura text-[1.0625rem] leading-[1.75] text-grafite [text-wrap:pretty]">{item.text}</p>}
             {item.images?.map((src) => (
               <img key={src} src={`/${src}`} alt={`Figura do item ${item.number}`} loading="lazy" className="mt-3 max-w-full rounded-md border border-linha bg-white" />
             ))}
+            {!textoVazio(item.text) && item.cropImage && <div className="mt-3"><VerNaProva src={item.cropImage} numero={item.number} /></div>}
             {!!item.works?.length && (
               <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 {item.works.map((w) => (

@@ -116,7 +116,7 @@ export default async function LotePage({ params, searchParams }: { params: Promi
         <form action={importarAprovadas} className="space-y-2">
           <input type="hidden" name="id" value={loteId} />
           <label className="flex items-center gap-2"><input type="checkbox" name="atualizar" /> Atualizar também as questões que já existem no site (cuidado: sobrescreve edições feitas no admin).</label>
-          <label className="flex items-center gap-2"><input type="checkbox" name="recortes" /> Guardar o recorte original de TODAS as questões (ocupa muito espaço no banco; por padrão só das marcadas para revisar).</label>
+          <label className="flex items-center gap-2"><input type="checkbox" name="recortes" /> Guardar o recorte original de TODAS as questões (todas ganham o botão “Ver na prova original” no site; por padrão só as marcadas para revisar ou com recorte manual).</label>
           <button className="btn btn-primary" disabled={cont.aprovada === 0}>Importar aprovadas ({cont.aprovada})</button>
         </form>
         <form action={descartarLote}><input type="hidden" name="id" value={loteId} /><button className="btn text-red-700">Descartar este lote inteiro</button></form>

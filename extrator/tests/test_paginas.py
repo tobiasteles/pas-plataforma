@@ -29,6 +29,7 @@ class TestPaginas(unittest.TestCase):
             self.assertLessEqual(abs(pg["h"] - pg["h_pt"] * esc), 1.5)
             salvo = json.loads((Path(tmp) / "paginas.json").read_text(encoding="utf-8"))
             self.assertEqual(salvo["pdf"], pdfs[0].name)
+            self.assertTrue(Path(salvo["caminho"]).is_file())
             # segunda rodada não refaz a imagem
             antes = (Path(tmp) / pg["arquivo"]).stat().st_mtime_ns
             renderizar_paginas.renderizar(pdfs[0], tmp, paginas=[1])

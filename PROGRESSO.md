@@ -15,7 +15,7 @@
 - [x] 4 — editor manual de recorte: /admin/lotes/[id]/recorte/[item] (desenhar áreas sobre a página do PDF → recorte da questão ou figura)
 - [ ] 5 — banco/infra, em partes:
   - [x] 5a — imagens fora do Postgres (Cloudflare R2) + correção do formato das figuras importadas por lote
-  - [ ] 5b — busca  ·  [ ] 5c — importação em lote (várias provas de uma vez)  ·  [ ] 5d — endpoint protegido do extrator  ·  [ ] 5e — jobs
+  - [~] 5b — busca por texto (código pronto; falta colar `drizzle/0002_busca.sql` no Neon e testar em /questoes)  ·  [~] 5c — importação em lote (código pronto; falta testar com várias provas de verdade)  ·  [ ] 5d — endpoint protegido do extrator  ·  [ ] 5e — jobs
 - [ ] 6 — site (filtros, páginas públicas, celular, acessibilidade, estudo)
 - [ ] 7 — modelo local de disciplinas treinável + login/segurança + IA por botão + docs
 
@@ -74,6 +74,13 @@
 - "Desfazer edições" volta ao que o extrator leu (o arquivo em `manuais/` fica no disco, sem uso).
 - Limites conhecidos: só questão e figura da questão (figura do TEXTO-BASE ainda não); remover figura = "Editar" na lista do lote; desenho com mouse (tela de toque não rola dentro da página).
 - Verificado: 14 testes Python (2 novos em `tests/test_paginas.py`); geometria (`src/lib/recorte.ts`) em Node, batendo com o recorte do extrator; canvas → WebP em Chromium. NÃO visto no Next rodando (sem node_modules no ambiente de desenvolvimento desta etapa): rode `npm run dev` e teste uma questão.
+- Etapa 4b (depois do primeiro uso): (1) quadro "Faltou alguma questão?" no editor cria uma questão que o extrator não achou (`criarItemManual` em `actions/lotes.ts`): id no padrão do extrator, entra na posição certa (mesma língua, por número), tipo discursivo/anulada e gabarito lidos do `gabarito.json` da pasta; nasce vazia, "editada" e com alerta, então "aprovar sem alerta" nunca a aprova sozinha. (2) painel "Progresso do lote" (feitas / com alerta / total, faixa clicável com todas as questões, "próxima com alerta") e rascunho automático das áreas ainda não salvas (localStorage deste navegador, por questão).
+- COMO FUNCIONA (recorte e imagens): ao salvar, o arquivo vai para `extrator/SAIDA/<prova>/manuais/` (NO SEU COMPUTADOR; a pasta SAIDA não vai para o git, então faça backup dela) e a questão do lote (`import_items.data`) passa a apontar para ele (`crop_image` ou `imagens`). Nada vai para o site nem para o R2 até "Importar aprovadas": aí os arquivos são copiados para o R2 e a questão é gravada em `questions`.
+- PONTO EM ABERTO: o site do aluno ainda NÃO mostra `questions.crop_image` (só `images` e as figuras do texto-base). Hoje o recorte da questão só serve de conferência no lote. Falta decidir como o aluno vê o recorte (no lugar do texto? botão "ver na prova"?). Enquanto isso, questões criadas só com recorte e sem texto NÃO devem ser importadas.
+- Etapa 4d: o editor lembra a última página vista (`?pagina=` ao criar questão + localStorage por lote), então questões criadas à mão não voltam para a página 1. "Apagar esta questão" (também na lista do lote): SÓ para as criadas à mão (`apagarItemManual`; apaga também os arquivos de `manuais/` que nenhuma outra questão usa). "Voltar ao recorte do extrator" / "Tirar este recorte" (`voltarRecorteDoExtrator`). As questões do extrator não se apagam de vez: rejeitar (R) ou "Desfazer edições".
+- (resolvido na 4e) O texto de uma questão criada à mão não saía do recorte; antes se escrevia em Editar. Ideia que virou o botão: "Extrair texto da área" lendo a camada de texto do PDF (mesma qualidade do extrator; não serve para PDF escaneado; OCR de verdade continua não implementado).
+- Etapa 4e: botão "Extrair texto da área" no editor (marque a área, clique, confira o texto na caixa e "Usar como texto da questão"). `extrator/extrair_regiao.py` usa as MESMAS funções do extrator (montar_linhas, limpar, separar_opcoes; tira o número do item e o "Rascunho"; lê coluna por coluna se a área atravessa a calha). Nas de múltipla escolha também grava as alternativas A-D. O site chama o Python por `src/lib/pdftexto.ts` (`PYTHON_BIN` e `PDF_DIR` no .env.local, se precisar); só funciona NO SEU COMPUTADOR. Só lê a camada de texto do PDF: PDF escaneado não tem texto (OCR continua não implementado); símbolos `(cid:N)` vêm como estão e o botão avisa. `renderizar_paginas.py` agora grava o caminho do PDF em `paginas.json` (lotes antigos: o site procura o PDF pelo nome em PDF_DIR).
+- Verificado: nas 3 provas de amostra, 418 de 420 questões saem IDÊNTICAS às do extrator quando se manda a caixa delas (as 2 diferentes são caixas que incluíam a legenda de uma figura); Node chamando o Python de verdade; 19 testes Python.
 
 ## Etapa 5a (imagens no R2)
 - Todas as gravações de imagem passam por `src/lib/storage.ts` (`guardarImagem`/`lerImagem`). Endereço continua `api/img/<nome>`: nada no banco precisa mudar.
@@ -82,10 +89,33 @@
 - BUG corrigido: o importador de lotes gravava data URL (`data:image/webp;base64,...`) e a rota esperava base64 puro com tipo png, então a figura saía corrompida. Agora `lerBase64` entende os dois formatos, inclusive as linhas que já estavam assim no banco.
 - Mover o que já está no Postgres: `npm run imagens:migrar` (só copia) e, depois de conferir o site, `npm run imagens:migrar -- --apagar` (copia, confere no R2 e só então apaga do Postgres). Pode interromper e repetir.
 - Criar o R2: Cloudflare > R2 > criar bucket (privado, sem domínio público: o site serve as imagens) > "Gerenciar tokens de API do R2" > token com "Leitura e gravação de objetos" só nesse bucket > copiar Account ID, Access Key ID e Secret.
-- Verificado: `lib/storage.ts` contra um R2 falso e um banco falso (R2 ligado/desligado, imagem antiga, data URL corrompida, R2 fora do ar, nome perigoso, tipo não-imagem). NÃO testado contra o R2 de verdade.
+- Verificado: `lib/storage.ts` contra um R2 falso e um banco falso, e DE VERDADE em 28/11/2026: 51 imagens migradas para o bucket `pas-questoes` e apagadas do Postgres; o site lê do R2.
+- ATENÇÃO (PowerShell): o `--` do npm é engolido. Para passar opção a um script use `npx tsx scripts/migrar-imagens-r2.ts --apagar` (e não `npm run ... -- --apagar`).
+- Ao publicar na Vercel: cadastrar as 4 variáveis `R2_*` lá também (o `.env.local` só vale no computador).
 
-## Próximo passo (Etapa 5b: busca)
-Depois: 5c lote de provas, 5d endpoint protegido do extrator, 5e jobs. Etapas 6 (site) e 7 (modelo de disciplinas, login/segurança, IA por botão, docs) seguem como estavam.
+## Etapa 5b (busca)
+- SQL (colar no Neon > SQL Editor, uma vez; só adiciona): `drizzle/0002_busca.sql`. Cria as extensões `unaccent` e `pg_trgm`, as funções `public.imm_unaccent` e `public.opcoes_texto`, a coluna gerada `search_tsv` em `questions` (enunciado + alternativas + nome da prova) e em `contexts`, e 4 índices GIN. A coluna `search_tsv` NÃO está no `schema.ts` de propósito (ver `src/lib/busca.ts`).
+- Código: `src/lib/busca.ts` (condição + relevância), usado por `queries.ts` (/questoes) e por /admin/questoes. Aceita várias palavras, "frase exata", `-excluir`; ignora acento; acha pedaço de palavra; com texto de busca ordena por relevância.
+- O filtro de Ano em /questoes agora vem do banco (`listYears`), não mais fixo em 2021-2025.
+- ORDEM DE APLICAÇÃO: primeiro o SQL no Neon, DEPOIS o patch (sem a coluna, /questoes dá erro quando há texto de busca).
+- Verificado: helpers e o SQL montado (texto do usuário sempre vai como parâmetro). NÃO executado em Postgres de verdade por quem escreveu: a conferência é no Neon (consulta de teste na conversa).
+
+## Etapa 5c (várias provas de uma vez)
+- /admin/lotes agora tem marcação (caixinhas) nas duas listas. **Criar:** "só as sem lote" / "todas" / "nenhuma" e o botão "Criar / atualizar as marcadas" (o botão por prova continua). **Operar:** em vários lotes ao mesmo tempo: "Aprovar as questões sem alerta", "Aprovar gabarito (só os limpos)" e "Importar aprovadas dos marcados".
+- Regra do gabarito em massa (`gabaritoLimpo` em `src/lib/massa.ts`): só aprova se o relatório do extrator disser "definitivo", sem conflitos, sem avisos e ≥ 95% casado. Os outros ficam listados na mensagem para conferir à mão no lote.
+- Fluxo sugerido: criar todas → aprovar sem alerta → aprovar gabarito limpo → importar; depois revisar só os lotes com alerta.
+- Um lote que falha não impede os outros (a mensagem lista os que falharam); repetir é seguro: o que já foi importado é pulado. A página mostra "Trabalhando…" e o botão fica travado enquanto roda.
+- Ficou mais rápido: `criarLoteDe` grava 8 por vez e `importarLote` copia as imagens 8 por vez e grava as questões 6 por vez (`emParalelo`). As operações no banco são as mesmas de antes; `criarLote`/`importarAprovadas` (uma prova) viraram "cascas" dos mesmos núcleos.
+- Verificado: `src/lib/massa.ts` (paralelismo, regra do gabarito, mensagens, ids do formulário). NÃO testado contra o banco de verdade: a conferência é rodar com 2-3 provas e olhar as contagens.
+
+## Próximo passo (Etapa 5d: endpoint protegido do extrator)
+Depois: 5e jobs. Etapas 6 (site) e 7 (modelo de disciplinas, login/segurança, IA por botão, docs) seguem como estavam.
 
 Etapa 2: `gabarito.py` lê a GRADE por posição (texto corrido sai embaralhado), casa por etapa/ano/língua/número, guarda `status_gabarito`.
 Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos provisórios em tests/golden_disciplinas.json; checar OCR para provas 2005–2010 escaneadas.
+
+## Etapa 4c (como o aluno vê o recorte da questão) — resolve o "ponto em aberto" da 4b
+- Regra decidida: enunciado VAZIO + recorte → o recorte aparece NO LUGAR do texto; enunciado com texto + recorte → botão "Ver na prova original" (`<details>`) abaixo da questão. Sem recorte: nada muda.
+- Componente único: `src/components/RecorteDaQuestao.tsx`. Aplicado em: `ItemCard` (aluno logado em /questao/[id] e o preview do lote), `QuestionCard` (/questoes logado, simulados, obras, listas), /questao/[id] sem login e a lista de /questoes sem login. SEO: sem texto, a descrição vira "Item N de <prova>".
+- O botão só existe para questões que TÊM recorte no banco. Na importação, o recorte só é guardado quando há motivo (recorte manual, alerta, texto com (cid:N)) ou se você marcar "guardar recortes de todas" na importação do lote.
+- Texto com lixo `(cid:N)` continua aparecendo (com o botão). Se quiser que esse caso também troque o texto pela imagem, é uma linha a mudar em `textoVazio`.

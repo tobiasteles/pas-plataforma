@@ -7,14 +7,15 @@ import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { pastaDoLote } from "@/lib/importdir";
 import type { Draft } from "@/lib/lotes";
-import type { Bbox, IndicePaginas } from "@/lib/recorte";
+import { proximaPendente, situacaoRecorte, type Bbox, type IndicePaginas, type ItemResumo } from "@/lib/recorte";
 import EditorRecorte from "@/components/EditorRecorte";
 
 export const dynamic = "force-dynamic";
 
-export default async function RecortePage({ params }: { params: Promise<{ id: string; item: string }> }) {
+export default async function RecortePage({ params, searchParams }: { params: Promise<{ id: string; item: string }>; searchParams: Promise<{ pagina?: string }> }) {
   await requireAdmin();
   const { id, item } = await params;
+  const pedida = Number((await searchParams).pagina);
   const loteId = Number(id), itemId = Number(item);
   if (!Number.isInteger(loteId) || !Number.isInteger(itemId)) notFound();
   const [b] = await db.select().from(s.importBatches).where(eq(s.importBatches.id, loteId));
@@ -27,10 +28,14 @@ export default async function RecortePage({ params }: { params: Promise<{ id: st
   let indice: IndicePaginas | null = null;
   try { indice = JSON.parse(await fs.readFile(path.join(pastaDoLote(b.sourceDir), "paginas.json"), "utf-8")); } catch { /* sem páginas ainda */ }
 
-  const ordem = await db.select({ id: s.importItems.id }).from(s.importItems).where(eq(s.importItems.batchId, loteId)).orderBy(asc(s.importItems.position));
-  const pos = ordem.findIndex((x) => x.id === itemId);
-  const anteriorId = pos > 0 ? ordem[pos - 1].id : null;
-  const proximoId = pos >= 0 && pos < ordem.length - 1 ? ordem[pos + 1].id : null;
+  // todas as questões do lote, na ordem da prova: para navegar e mostrar o progresso
+  const todas = await db.select({ id: s.importItems.id, data: s.importItems.data }).from(s.importItems).where(eq(s.importItems.batchId, loteId)).orderBy(asc(s.importItems.position));
+  const resumo: ItemResumo[] = todas.map((r) => { const x = r.data as Draft; return { id: r.id, rotulo: `${x.lingua ?? ""}${x.numero}`, situacao: situacaoRecorte(x) }; });
+  const pos = resumo.findIndex((x) => x.id === itemId);
+  const anteriorId = pos > 0 ? resumo[pos - 1].id : null;
+  const proximoId = pos >= 0 && pos < resumo.length - 1 ? resumo[pos + 1].id : null;
+  const grupo = todas.map((r) => r.data as Draft).filter((x) => (x.lingua ?? null) === (d.lingua ?? null));
+  const numeroSugerido = Math.min(999, Math.max(0, ...grupo.map((x) => x.numero)) + 1);
 
   const sugeridas = (d.proveniencia ?? []).filter((v) => v.bbox?.length === 4).map((v) => ({ pagina: v.pagina, bbox: v.bbox as Bbox }));
   const titulo = `${d.lingua ? d.lingua.toUpperCase() + " " : ""}item ${d.numero}`;
@@ -46,8 +51,10 @@ export default async function RecortePage({ params }: { params: Promise<{ id: st
         key={itemId}
         loteId={loteId} itemId={itemId} titulo={titulo} enunciado={d.enunciado ?? ""} bloqueada={it.status === "importada"}
         indice={indice} sourceDir={b.sourceDir} sugeridas={sugeridas}
+        paginaPedida={Number.isInteger(pedida) && pedida > 0 ? pedida : null} manual={d.origem_extracao === "manual"} idQuestao={d.id}
         cropAtual={d.crop_image ?? null} cropManual={!!d.crop_manual} figuras={d.imagens ?? []}
         anteriorId={anteriorId} proximoId={proximoId}
+        resumo={resumo} proximaPendenteId={proximaPendente(resumo, itemId)} numeroSugerido={numeroSugerido} tipoPadrao={d.tipo}
       />
     </div>
   );

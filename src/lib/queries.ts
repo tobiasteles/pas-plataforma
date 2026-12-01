@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, desc, eq, exists, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, sql, type SQL } from "drizzle-orm";
 import { db, schema as s } from "@/db";
+import { condicaoBusca, limparBusca, relevanciaBusca } from "@/lib/busca";
 
 export type QuestionFilters = {
   stage?: "PAS1" | "PAS2" | "PAS3";
@@ -23,7 +24,8 @@ function where(f: QuestionFilters): SQL | undefined {
   if (f.year) c.push(eq(s.questions.year, f.year));
   if (f.difficulty) c.push(eq(s.questions.difficulty, f.difficulty));
   if (f.itemType?.length) c.push(inArray(s.questions.itemType, f.itemType));
-  if (f.q) c.push(or(ilike(s.questions.text, `%${f.q}%`), ilike(sql`coalesce(${s.contexts.text}, '')`, `%${f.q}%`)));
+  const q = limparBusca(f.q);
+  if (q) c.push(condicaoBusca(q));
   if (f.subject)
     c.push(exists(db.select({ x: sql`1` }).from(s.questionSubjects).innerJoin(s.subjects, eq(s.subjects.id, s.questionSubjects.subjectId))
       .where(and(eq(s.questionSubjects.questionId, s.questions.id), eq(s.subjects.slug, f.subject)))));
@@ -45,7 +47,10 @@ export async function searchQuestions(f: QuestionFilters) {
   const page = Math.max(1, f.page ?? 1);
   const w = where(f);
   const base = db.select({ q: s.questions, ctx: s.contexts }).from(s.questions).leftJoin(s.contexts, eq(s.contexts.id, s.questions.contextId)).where(w);
-  const rows = await (f.random ? base.orderBy(sql`random()`) : base.orderBy(desc(s.questions.year), asc(s.questions.examLabel), asc(s.questions.language), asc(s.questions.number)))
+  const q = limparBusca(f.q);
+  const ordem = [desc(s.questions.year), asc(s.questions.examLabel), asc(s.questions.language), asc(s.questions.number)];
+  // com texto de busca, o que mais combina vem primeiro; empate: ordem normal
+  const rows = await base.orderBy(...(f.random ? [sql`random()`] : q ? [desc(relevanciaBusca(q)), ...ordem] : ordem))
     .limit(pageSize).offset((page - 1) * pageSize);
   const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(s.questions).leftJoin(s.contexts, eq(s.contexts.id, s.questions.contextId)).where(w);
   return { items: await hydrate(rows), total: count, page, pageSize };
@@ -83,6 +88,8 @@ export function hideKey(q: QuestionView): QuestionView {
 }
 
 export const listSubjects = () => db.select().from(s.subjects).orderBy(asc(s.subjects.name));
+/** Anos que realmente têm questões (o filtro de Ano não precisa mais ser editado a cada prova nova). */
+export const listYears = async () => (await db.selectDistinct({ year: s.questions.year }).from(s.questions).orderBy(desc(s.questions.year))).map((r) => r.year);
 export const listWorks = () => db.select().from(s.works).orderBy(asc(s.works.stage), asc(s.works.type), asc(s.works.title));
 
 export async function userStats(userId: string) {

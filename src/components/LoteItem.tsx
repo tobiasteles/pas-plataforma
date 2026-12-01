@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import ItemCard, { type Feedback } from "@/components/ItemCard";
-import { salvarItem, desfazerItem, definirStatus } from "@/actions/lotes";
+import { salvarItem, desfazerItem, definirStatus, apagarItemManual } from "@/actions/lotes";
 import { ALERTAS, TIPOS, alertasDe, paraItemCard, urlImg, type CtxDraft, type Draft } from "@/lib/lotes";
 
 type Props = {
@@ -102,6 +102,10 @@ export default function LoteItem(p: Props) {
         <button className="btn" onClick={() => setEdit((v) => !v)}>{edit ? "Fechar edição" : "Editar (E)"}</button>
         {bloqueada ? <button className="btn" disabled title="Já importada para o site">Editor de recorte</button> : <Link className="btn" href={`/admin/lotes/${p.loteId}/recorte/${p.itemId}`}>Editor de recorte</Link>}
         {p.edited && <button className="btn" disabled={pend} onClick={() => run(() => desfazerItem(p.itemId))}>Desfazer edições</button>}
+        {d.origem_extracao === "manual" && !bloqueada && (
+          <button className="btn !border-red-300 !text-red-800" disabled={pend} title="Só para questões criadas à mão"
+            onClick={() => { if (window.confirm(`Apagar de vez o item ${d.lingua ?? ""}${d.numero}? Remove a questão do lote e os recortes dela.`)) run(async () => { const r = await apagarItemManual(p.itemId); return "error" in r ? { error: r.error } : { ok: "Apagada." }; }); }}>Apagar questão</button>
+        )}
         {msg && <span className="text-sm text-suave">{msg}</span>}
       </div>
 

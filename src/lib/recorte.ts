@@ -52,3 +52,52 @@ export function tamanhoFinal(pecas: { sw: number; sh: number }[], maxLarg = MAX_
   for (const p of pecas) { ys.push(y); y += Math.max(1, Math.round(p.sh * esc)) + espaco; }
   return { w: Math.max(1, Math.round(larg * esc)), h: Math.max(1, alturaCom(esc)), esc, ys };
 }
+
+// ---------- progresso do lote e questões adicionadas à mão ----------
+
+export type Situacao = "feito" | "pendente" | "ok";
+/** feito = recorte desenhado à mão · pendente = ainda tem alerta · ok = o extrator leu e nada pede atenção */
+export function situacaoRecorte(d: { crop_manual?: boolean; revisar?: boolean; motivos_revisao?: string[] }): Situacao {
+  if (d.crop_manual) return "feito";
+  const m = (d.motivos_revisao ?? []).join(" | ");
+  return d.revisar || /cid|recorte|cita figura|s[ií]mbolos|adicionada/i.test(m) ? "pendente" : "ok";
+}
+export type ItemResumo = { id: number; rotulo: string; situacao: Situacao };
+
+/** Próxima questão com alerta depois da atual (volta ao começo se acabar). null = não há nenhuma. */
+export function proximaPendente(itens: ItemResumo[], atualId: number): number | null {
+  const i = itens.findIndex((x) => x.id === atualId);
+  const ordem = i < 0 ? itens : [...itens.slice(i + 1), ...itens.slice(0, i)];
+  return ordem.find((x) => x.situacao === "pendente")?.id ?? null;
+}
+
+/** id da questão nova, no mesmo padrão do extrator: pas1-2006-ing-q005 + número 7 → pas1-2006-ing-q007. */
+export const novoIdDeQuestao = (idBase: string, numero: number) => idBase.replace(/q\d+$/, "") + `q${String(numero).padStart(3, "0")}`;
+
+/**
+ * Em que posição da lista entra uma questão nova: logo depois da maior numeração menor que ela, dentro do mesmo grupo
+ * (mesma língua). Sem vizinha menor, entra antes da menor numeração maior. Grupo vazio: no fim.
+ */
+export function posicaoParaInserir(itens: { position: number; numero: number; lingua: string | null }[], numero: number, lingua: string | null): number {
+  const grupo = itens.filter((x) => (x.lingua ?? null) === (lingua ?? null));
+  const menor = grupo.filter((x) => x.numero < numero).sort((a, b) => b.numero - a.numero)[0];
+  if (menor) return menor.position + 1;
+  const maior = grupo.filter((x) => x.numero > numero).sort((a, b) => a.numero - b.numero)[0];
+  if (maior) return maior.position;
+  return itens.reduce((m, x) => Math.max(m, x.position), -1) + 1;
+}
+
+// ---------- página inicial do editor e arquivos de recortes manuais ----------
+
+/** Página que o editor abre: a pedida na URL (?pagina=) > a da questão no PDF > a primeira. */
+export function paginaInicial(paginas: { n: number }[], pedida: number | null, sugeridas: { pagina: number }[]): number {
+  const tem = (n: number) => paginas.some((p) => p.n === n);
+  if (pedida && tem(pedida)) return pedida;
+  return sugeridas.find((x) => tem(x.pagina))?.pagina ?? paginas[0]?.n ?? 1;
+}
+
+type ComArquivos = { crop_image?: string | null; imagens?: string[]; recortes_manuais?: { arquivo: string }[] };
+/** Arquivos da pasta manuais/ que esta questão usa (só eles podem ser apagados do disco). */
+export const arquivosManuaisDoItem = (d: ComArquivos): string[] =>
+  [...new Set([d.crop_image, ...(d.imagens ?? []), ...(d.recortes_manuais ?? []).map((r) => r.arquivo)]
+    .filter((x): x is string => typeof x === "string" && x.startsWith("manuais/") && !x.includes("..")))];

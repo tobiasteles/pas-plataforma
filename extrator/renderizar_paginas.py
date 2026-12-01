@@ -45,7 +45,7 @@ def renderizar(pdf_path, pasta, dpi=DPI, forcar=False, qualidade=80, paginas=Non
                     w, h = im.size
             itens.append({"n": n, "arquivo": f"paginas/{arq.name}", "w": w, "h": h,
                           "w_pt": round(float(pg.width), 2), "h_pt": round(float(pg.height), 2)})
-    indice = {"pdf": pdf_path.name, "dpi": dpi, "paginas": itens}
+    indice = {"pdf": pdf_path.name, "caminho": str(pdf_path.resolve()), "dpi": dpi, "paginas": itens}  # "caminho": o site usa para ler o texto do PDF
     tmp = pasta / "paginas.json.tmp"
     tmp.write_text(json.dumps(indice, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(pasta / "paginas.json")

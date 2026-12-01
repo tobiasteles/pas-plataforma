@@ -3,6 +3,7 @@
 import ItemCard from "@/components/ItemCard";
 import { registrarResposta } from "@/actions/answers";
 import type { QuestionView } from "@/lib/queries";
+import { urlRecorte } from "@/components/RecorteDaQuestao";
 
 /** Liga o ItemCard (só visual) à Server Action que corrige e grava a resposta. */
 export default function ItemCardConectado({ q }: { q: QuestionView }) {
@@ -10,7 +11,7 @@ export default function ItemCardConectado({ q }: { q: QuestionView }) {
     <ItemCard
       item={{
         id: q.id, examLabel: q.examLabel, number: q.number, language: q.language, itemType: q.itemType, text: q.text,
-        options: q.options, contextText: q.contextText, contextImages: q.contextImages, images: q.images,
+        options: q.options, contextText: q.contextText, contextImages: q.contextImages, images: q.images, cropImage: urlRecorte(q.cropImage),
         subjects: q.subjects, works: q.works, difficulty: q.difficulty,
       }}
       onSubmit={async ({ answer, confidence, timeSpentSec }) => {

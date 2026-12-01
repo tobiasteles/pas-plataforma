@@ -4,7 +4,9 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
-import { criarLote } from "@/actions/lotes";
+import CriarEmMassa from "@/components/CriarEmMassa";
+import LotesEmMassa from "@/components/LotesEmMassa";
+import { gabaritoLimpo } from "@/lib/massa";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,7 @@ export default async function LotesPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const lotes = await db.select({
     id: s.importBatches.id, label: s.importBatches.label, exam: s.importBatches.examLabel, status: s.importBatches.status, gab: s.importBatches.gabaritoStatus,
+    gabAprovado: s.importBatches.gabaritoAprovado, report: s.importBatches.report,
     pend: sql<number>`count(*) filter (where ${s.importItems.status}='pendente')::int`, apr: sql<number>`count(*) filter (where ${s.importItems.status}='aprovada')::int`,
     rej: sql<number>`count(*) filter (where ${s.importItems.status}='rejeitada')::int`, imp: sql<number>`count(*) filter (where ${s.importItems.status}='importada')::int`,
   }).from(s.importBatches).leftJoin(s.importItems, sql`${s.importItems.batchId} = ${s.importBatches.id}`)
@@ -44,15 +47,7 @@ export default async function LotesPage({ searchParams }: { searchParams: Promis
       <section className="space-y-2">
         <h2 className="font-bold">Lotes criados</h2>
         {lotes.length === 0 && <p className="text-sm text-suave">Nenhum lote ainda.</p>}
-        <div className="grid gap-2">
-          {lotes.map((l) => (
-            <Link key={l.id} href={`/admin/lotes/${l.id}`} className="card flex flex-wrap items-center gap-3 text-sm hover:border-mata/50">
-              <b>{l.exam}</b><span className="text-suave">{l.label}</span>
-              <span>{l.pend} pendentes · {l.apr} aprovadas · {l.rej} excluídas · {l.imp} importadas</span>
-              <span className="ml-auto text-xs text-suave">{l.status}{l.gab ? ` · gabarito ${l.gab}` : " · sem gabarito"}</span>
-            </Link>
-          ))}
-        </div>
+        {lotes.length > 0 && <LotesEmMassa lotes={lotes.map(({ report, ...l }) => { const g = gabaritoLimpo(report); return { ...l, gabOk: g.ok, gabMotivo: g.ok ? null : g.motivo }; })} />}
       </section>
 
       <section className="space-y-2">
@@ -60,15 +55,7 @@ export default async function LotesPage({ searchParams }: { searchParams: Promis
         <p className="text-xs text-suave">Pasta lida: <code>{base}</code>. Gere com <code>python processar_pasta.py PASTA_PDFS SAIDA</code> (dentro de <code>extrator/</code>; use <code>SAIDA</code> como nome da saída ou defina <code>IMPORT_DIR</code> no <code>.env.local</code>).</p>
         {out === null && <p className="card text-sm text-red-700">A pasta não existe ainda. Rode o extrator primeiro.</p>}
         {out?.length === 0 && <p className="text-sm text-suave">A pasta está vazia.</p>}
-        <div className="grid gap-2 sm:grid-cols-2">
-          {out?.map((p) => (
-            <form key={p.nome} action={criarLote} className="card flex items-center gap-3 text-sm">
-              <input type="hidden" name="pasta" value={p.nome} />
-              <b>{p.nome}</b><span className="text-suave">{p.itens ?? "?"} itens{p.gab ? ` · gabarito ${p.gab}` : " · sem gabarito"}</span>
-              <button className="btn btn-primary ml-auto">{criados.has(p.nome) ? "Atualizar lote" : "Criar lote"}</button>
-            </form>
-          ))}
-        </div>
+        {out && out.length > 0 && <CriarEmMassa pastas={out.map((p) => ({ ...p, jaTem: criados.has(p.nome) }))} />}
       </section>
     </div>
   );

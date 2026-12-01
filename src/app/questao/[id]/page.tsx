@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { hideKey, questionsByIds } from "@/lib/queries";
 import { jsonLdItem, metadataItem } from "@/lib/seo";
 import ItemCardConectado from "@/components/ItemCardConectado";
+import { EnunciadoEmImagem, VerNaProva, textoVazio, urlRecorte } from "@/components/RecorteDaQuestao";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -12,7 +13,7 @@ async function carregar(id: string) {
   return q ?? null;
 }
 const dados = (q: NonNullable<Awaited<ReturnType<typeof carregar>>>) => ({
-  id: q.id, examLabel: q.examLabel, number: q.number, text: q.text, subject: q.subjects[0]?.name, language: q.language,
+  id: q.id, examLabel: q.examLabel, number: q.number, text: textoVazio(q.text) ? `Item ${q.number} de ${q.examLabel}.` : q.text, subject: q.subjects[0]?.name, language: q.language,
 });
 
 export async function generateMetadata({ params }: Params) {
@@ -38,8 +39,11 @@ export default async function PaginaDoItem({ params }: Params) {
           <article className="card space-y-4">
             {q.contextText && <p className="max-w-[68ch] whitespace-pre-line border-l-[3px] border-ipe pl-4 font-leitura leading-[1.75] text-grafite/85">{q.contextText}</p>}
             {q.contextImages.map((src) => <img key={src} src={`/${src}`} alt={`Figura do texto-base do item ${q.number}`} loading="lazy" decoding="async" className="max-w-full rounded-md border border-linha bg-white" />)}
-            <p className="max-w-[68ch] whitespace-pre-line font-leitura text-[1.0625rem] leading-[1.75]">{q.text}</p>
+            {textoVazio(q.text) && urlRecorte(q.cropImage)
+              ? <EnunciadoEmImagem src={urlRecorte(q.cropImage)!} numero={q.number} />
+              : <p className="max-w-[68ch] whitespace-pre-line font-leitura text-[1.0625rem] leading-[1.75]">{q.text}</p>}
             {q.images.map((src) => <img key={src} src={`/${src}`} alt={`Figura do item ${q.number}`} loading="lazy" decoding="async" className="max-w-full rounded-md border border-linha bg-white" />)}
+            {!textoVazio(q.text) && urlRecorte(q.cropImage) && <VerNaProva src={urlRecorte(q.cropImage)!} numero={q.number} />}
             {q.options && <ol className="space-y-2">{q.options.map((o) => <li key={o.letter} className="flex gap-3 font-leitura"><b className="w-5">{o.letter}</b><span>{o.text}</span></li>)}</ol>}
           </article>
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-mata-tinta p-5">

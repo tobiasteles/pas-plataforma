@@ -2,6 +2,7 @@
 import { useRef, useState, useTransition } from "react";
 import { registrarResposta } from "@/actions/answers";
 import type { QuestionView } from "@/lib/queries";
+import { EnunciadoEmImagem, VerNaProva, textoVazio, urlRecorte } from "@/components/RecorteDaQuestao";
 
 export type Answer = { answer: string | null; status: "certeza" | "duvida" | "branco" };
 type Feedback = { isCorrect: boolean | null; delta: number; correctAnswer: string | null; explanation: string | null };
@@ -59,8 +60,11 @@ export default function QuestionCard({ q, mode, value, onChange, actions, showCo
         </div>
       )}
 
-      <p className="whitespace-pre-line"><b className="mr-1.5">{q.number}</b>{q.text}</p>
+      {textoVazio(q.text) && urlRecorte(q.cropImage)
+        ? <EnunciadoEmImagem src={urlRecorte(q.cropImage)!} numero={q.number} />
+        : <p className="whitespace-pre-line"><b className="mr-1.5">{q.number}</b>{q.text}</p>}
       {q.images.map((src) => <img key={src} src={`/${src}`} alt="figura da questão" className="max-w-full rounded border bg-white" loading="lazy" />)}
+      {!textoVazio(q.text) && urlRecorte(q.cropImage) && <VerNaProva src={urlRecorte(q.cropImage)!} numero={q.number} />}
 
       {/* ---- entrada de resposta por tipo ---- */}
       {q.itemType === "A" && (

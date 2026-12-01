@@ -55,6 +55,7 @@ export function paraItemCard(loteId: number, d: Draft, ctx: CtxDraft | null, exa
     options: d.opcoes?.length ? d.opcoes.map((o) => ({ letter: o.letra, text: o.texto })) : null,
     contextText: ctx?.text || undefined, contextImages: (ctx?.images ?? []).map((p) => urlImg(loteId, p)),
     images: (d.imagens ?? []).map((p) => urlImg(loteId, p)),
+    cropImage: d.crop_image ? urlImg(loteId, d.crop_image) : null,
     subjects: (d.disciplinas ?? []).map((n) => ({ name: n, slug: n })),
   };
 }
