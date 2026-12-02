@@ -15,7 +15,7 @@
 - [x] 4 — editor manual de recorte: /admin/lotes/[id]/recorte/[item] (desenhar áreas sobre a página do PDF → recorte da questão ou figura)
 - [ ] 5 — banco/infra, em partes:
   - [x] 5a — imagens fora do Postgres (Cloudflare R2) + correção do formato das figuras importadas por lote
-  - [~] 5b — busca por texto (código pronto; falta colar `drizzle/0002_busca.sql` no Neon e testar em /questoes)  ·  [~] 5c — importação em lote (código pronto; falta testar com várias provas de verdade)  ·  [~] 5d — endpoint protegido do extrator (código pronto; falta testar o serviço com o FastAPI de verdade)  ·  [ ] 5e — jobs
+  - [~] 5b — busca por texto (código pronto; falta colar `drizzle/0002_busca.sql` no Neon e testar em /questoes)  ·  [~] 5c — importação em lote (código pronto; falta testar com várias provas de verdade)  ·  [~] 5d — endpoint protegido do extrator (código pronto; falta testar o serviço com o FastAPI de verdade)  ·  [~] 5e — faxina e manutenção (código pronto; falta rodar a análise no seu banco e no R2 de verdade)
 - [ ] 6 — site (filtros, páginas públicas, celular, acessibilidade, estudo)
 - [ ] 7 — modelo local de disciplinas treinável + login/segurança + IA por botão + docs
 
@@ -115,8 +115,15 @@
 - Atenção: isto protege o serviço `app.py` (envio de PDF pelo /admin, caminho antigo). O fluxo novo (pasta SAIDA + lotes) roda local e não passa por ele.
 - Verificado: 30 testes Python (12 de segurança, 14 do app com FastAPI de mentira; 4 com o FastAPI REAL ficam para rodar na sua máquina) e as regras de `extrator.ts` em Node. NÃO subi o serviço de verdade.
 
-## Próximo passo (Etapa 5e: jobs)
-Depois: Etapas 6 (site) e 7 (modelo de disciplinas, login/segurança, IA por botão, docs).
+## Etapa 5e (faxina e manutenção) — era "jobs"; o escopo escolhido foi faxina
+- Página `/admin/manutencao` (link no /admin). "Analisar agora" só LÊ: saúde do banco (sem gabarito, sem disciplina, para revisar), **figuras quebradas** (questão usa uma imagem que não existe no R2 nem no Postgres), imagens órfãs (R2 e Postgres), textos-base sem questão, lotes sem itens e recortes soltos em `SAIDA/<prova>/manuais/`.
+- Cada faxina tem botão próprio com confirmação e **refaz a conta na hora de apagar** (não confia no que a tela mostrou). Regras de segurança: nunca apaga o que alguma questão/texto-base/obra referencia (inclui `api/img/...` escrito dentro de texto e explicação); carência de 2 dias (`CARENCIA_DIAS`) e sem data conhecida = não apaga; se nenhuma questão aparece usando imagens mas há imagens guardadas, a faxina de imagens BLOQUEIA (parece erro de leitura); se o R2 não responde, não apaga nada.
+- Código: regras puras em `src/lib/faxina.ts` (testadas); listar/apagar no R2 em `src/lib/storage.ts` (ListObjectsV2 paginado + DELETE, token precisa de "Object Read & Write"); lógica em `src/lib/manutencao.ts`; ações em `src/actions/manutencao.ts`.
+- Verificado: regras puras em Node; listagem paginada/apagar contra um R2 falso (inclui R2 recusando); os 7 cenários antigos do storage continuam passando. NÃO rodado no seu banco/R2 de verdade: comece por "Analisar agora" (só lê).
+- Fora do escopo (ideias para depois): importação em segundo plano com barra de progresso, processar PDFs pelo site, backup automático dos recortes manuais no R2.
+
+## Próximo passo (Etapa 6: site)
+Depois: Etapa 7 (modelo local de disciplinas, login/segurança, IA por botão, docs).
 
 Etapa 2: `gabarito.py` lê a GRADE por posição (texto corrido sai embaralhado), casa por etapa/ano/língua/número, guarda `status_gabarito`.
 Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos provisórios em tests/golden_disciplinas.json; checar OCR para provas 2005–2010 escaneadas.

@@ -16,7 +16,7 @@ export default async function Admin() {
       <p className="text-sm text-suave">{c.q} questões, {c.semGab} sem gabarito, {c.rev} para revisar, {u.n} usuários</p>
       <div className="flex flex-wrap gap-2">
         <Link className="btn btn-primary" href="/admin/lotes">Lotes: revisar e importar</Link><Link className="btn" href="/admin/provas">Provas</Link><Link className="btn" href="/admin/questoes">Questões</Link>
-        <Link className="btn" href="/admin/obras">Obras</Link><Link className="btn" href="/admin/cursos">Cursos e notas de corte</Link>
+        <Link className="btn" href="/admin/obras">Obras</Link><Link className="btn" href="/admin/cursos">Cursos e notas de corte</Link><Link className="btn" href="/admin/manutencao">Manutenção</Link>
       </div>
       <UploadProvas /><GabaritoPdf provas={provas} /><ImportGabaritos /><ImportJson />
     </>
