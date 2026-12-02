@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
+import { avaliarExtrator, chamarExtrator } from "@/lib/extrator";
 
 export type EntradaGab = { caderno: string | null; secao: string; numero: number; resposta: string | null; tipoB: boolean };
 export type Previa = { cadernos: (string | null)[]; entradas: EntradaGab[]; avisos: string[] };
@@ -17,25 +18,14 @@ const lista = (xs: string[]) => (xs.length > 25 ? xs.slice(0, 25).join(", ") + `
 /** Passo 1: manda o PDF ao extrator e devolve o que ele leu, sem gravar nada. */
 export async function lerGabarito(_: LerState, fd: FormData): Promise<LerState> {
   await requireAdmin();
-  const base = process.env.EXTRATOR_URL?.replace(/\/$/, "");
-  if (!base) return { error: "EXTRATOR_URL não configurada no .env.local." };
+  const cfg = avaliarExtrator(process.env.EXTRATOR_URL, process.env.EXTRATOR_KEY);
+  if ("erro" in cfg) return { error: cfg.erro };
   const f = fd.get("pdf");
   if (!(f instanceof File) || f.size === 0) return { error: "Selecione o PDF do gabarito." };
-  try {
-    const body = new FormData();
-    body.append("arquivo", f, f.name);
-    const r = await fetch(`${base}/gabarito`, {
-      method: "POST", body, headers: process.env.EXTRATOR_KEY ? { "x-api-key": process.env.EXTRATOR_KEY } : {}, signal: AbortSignal.timeout(60_000),
-    });
-    if (!r.ok) {
-      const det = (await r.json().catch(() => null))?.detail;
-      return { error: typeof det === "string" ? det : `O extrator respondeu erro ${r.status}.` };
-    }
-    return { previa: (await r.json()) as Previa };
-  } catch (e) {
-    const m = e instanceof Error ? e.message : "";
-    return { error: m === "fetch failed" ? `Não consegui falar com o extrator em ${base}. Ele está rodando (python -m uvicorn app:app --host 127.0.0.1 --port 8001)?` : m || "Falha ao ler o gabarito." };
-  }
+  const body = new FormData();
+  body.append("arquivo", f, f.name);
+  const r = await chamarExtrator("/gabarito", body, 60_000);
+  return r.ok ? { previa: r.dados as Previa } : { error: r.erro };
 }
 
 /** Passo 2: grava as respostas confirmadas nas questões da prova escolhida. */

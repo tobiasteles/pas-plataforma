@@ -15,7 +15,7 @@
 - [x] 4 — editor manual de recorte: /admin/lotes/[id]/recorte/[item] (desenhar áreas sobre a página do PDF → recorte da questão ou figura)
 - [ ] 5 — banco/infra, em partes:
   - [x] 5a — imagens fora do Postgres (Cloudflare R2) + correção do formato das figuras importadas por lote
-  - [~] 5b — busca por texto (código pronto; falta colar `drizzle/0002_busca.sql` no Neon e testar em /questoes)  ·  [~] 5c — importação em lote (código pronto; falta testar com várias provas de verdade)  ·  [ ] 5d — endpoint protegido do extrator  ·  [ ] 5e — jobs
+  - [~] 5b — busca por texto (código pronto; falta colar `drizzle/0002_busca.sql` no Neon e testar em /questoes)  ·  [~] 5c — importação em lote (código pronto; falta testar com várias provas de verdade)  ·  [~] 5d — endpoint protegido do extrator (código pronto; falta testar o serviço com o FastAPI de verdade)  ·  [ ] 5e — jobs
 - [ ] 6 — site (filtros, páginas públicas, celular, acessibilidade, estudo)
 - [ ] 7 — modelo local de disciplinas treinável + login/segurança + IA por botão + docs
 
@@ -108,8 +108,15 @@
 - Ficou mais rápido: `criarLoteDe` grava 8 por vez e `importarLote` copia as imagens 8 por vez e grava as questões 6 por vez (`emParalelo`). As operações no banco são as mesmas de antes; `criarLote`/`importarAprovadas` (uma prova) viraram "cascas" dos mesmos núcleos.
 - Verificado: `src/lib/massa.ts` (paralelismo, regra do gabarito, mensagens, ids do formulário). NÃO testado contra o banco de verdade: a conferência é rodar com 2-3 provas e olhar as contagens.
 
-## Próximo passo (Etapa 5d: endpoint protegido do extrator)
-Depois: 5e jobs. Etapas 6 (site) e 7 (modelo de disciplinas, login/segurança, IA por botão, docs) seguem como estavam.
+## Etapa 5d (serviço HTTP do extrator protegido)
+- `extrator/seguranca.py` (só biblioteca padrão, testado): chave comparada em tempo constante; SEM `EXTRATOR_KEY` o serviço só aceita 127.0.0.1/::1 (antes ficava ABERTO para todo mundo; `EXTRATOR_PERMITIR_SEM_CHAVE=1` libera de propósito); leitura do arquivo em pedaços com limite (`EXTRATOR_MAX_MB`, padrão 25); `Portao` limita pedidos simultâneos (`EXTRATOR_MAX_SIMULTANEOS`, padrão 3; o resto recebe 503).
+- `extrator/app.py`: um middleware barra quem não pode ANTES de ler o arquivo (e recusa Content-Length gigante); só `/saude` é aberto; `/docs` e `/openapi.json` desligados (`EXTRATOR_DOCS=1` liga). `Dockerfile` roda como usuário comum.
+- Site: `src/lib/extrator.ts` (`avaliarExtrator` + `chamarExtrator`) substitui os dois `fetch` de `admin.ts` e `gabarito.ts`. Extrator fora do computador exige `EXTRATOR_KEY` e `https://`; erros 401/403/413/503 têm mensagem clara.
+- Atenção: isto protege o serviço `app.py` (envio de PDF pelo /admin, caminho antigo). O fluxo novo (pasta SAIDA + lotes) roda local e não passa por ele.
+- Verificado: 30 testes Python (12 de segurança, 14 do app com FastAPI de mentira; 4 com o FastAPI REAL ficam para rodar na sua máquina) e as regras de `extrator.ts` em Node. NÃO subi o serviço de verdade.
+
+## Próximo passo (Etapa 5e: jobs)
+Depois: Etapas 6 (site) e 7 (modelo de disciplinas, login/segurança, IA por botão, docs).
 
 Etapa 2: `gabarito.py` lê a GRADE por posição (texto corrido sai embaralhado), casa por etapa/ano/língua/número, guarda `status_gabarito`.
 Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos provisórios em tests/golden_disciplinas.json; checar OCR para provas 2005–2010 escaneadas.

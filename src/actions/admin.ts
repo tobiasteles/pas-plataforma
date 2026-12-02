@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { sincronizarProvas } from "@/lib/provas";
 import { lerBase64, mimePorNome } from "@/lib/imagem";
 import { guardarImagem } from "@/lib/storage";
+import { avaliarExtrator, chamarExtrator } from "@/lib/extrator";
 
 // trechos de SQL para o upsert (coluna do registro novo / manter o valor já salvo)
 const sqlExcluded = (col: string) => sql.raw(`excluded.${col}`);
@@ -103,8 +104,8 @@ async function gravar(data: JsonFile): Promise<string> {
  */
 export async function enviarProvas(_: ImportState, fd: FormData): Promise<ImportState> {
   await requireAdmin();
-  const base = process.env.EXTRATOR_URL?.replace(/\/$/, "");
-  if (!base) return { error: "EXTRATOR_URL não configurada no .env.local (veja o README: serviço do extrator)." };
+  const cfg = avaliarExtrator(process.env.EXTRATOR_URL, process.env.EXTRATOR_KEY);
+  if ("erro" in cfg) return { error: cfg.erro };
   const files = fd.getAll("pdfs");
   const ok: string[] = [], erros: string[] = [];
   for (let i = 0; i < files.length; i++) {
@@ -117,16 +118,9 @@ export async function enviarProvas(_: ImportState, fd: FormData): Promise<Import
         const v = String(fd.get(`${k}_${i}`) ?? "").trim();
         if (v) body.append(k, v);
       }
-      const r = await fetch(`${base}/extrair`, {
-        method: "POST", body, headers: process.env.EXTRATOR_KEY ? { "x-api-key": process.env.EXTRATOR_KEY } : {},
-        signal: AbortSignal.timeout(110_000),
-      });
-      if (!r.ok) {
-        const det = (await r.json().catch(() => null))?.detail;
-        erros.push(`${f.name}: ${typeof det === "string" ? det : `o extrator respondeu erro ${r.status}`}`);
-        continue;
-      }
-      const out = (await r.json()) as JsonFile & { imagens: Record<string, string>; avisos?: string[] };
+      const r = await chamarExtrator("/extrair", body, 110_000);
+      if (!r.ok) { erros.push(`${f.name}: ${r.erro}`); continue; }
+      const out = r.dados as JsonFile & { imagens: Record<string, string>; avisos?: string[] };
       const imgs = Object.entries(out.imagens ?? {});
       for (const part of chunks(imgs, 8))
         await Promise.all(part.map(([name, data]) => { const b = lerBase64(data, mimePorNome(name)); return guardarImagem(name, Buffer.from(b.base64, "base64"), b.mime); }));
@@ -137,11 +131,7 @@ export async function enviarProvas(_: ImportState, fd: FormData): Promise<Import
       const rev = out.questoes.filter((q) => q.revisar).length;
       ok.push(`${f.name} → "${out.questoes[0]?.prova}": ${msg} ${imgs.length} figuras.${rev ? ` ${rev} marcadas para revisar.` : ""}${out.avisos?.length ? "\n" + out.avisos.map((a) => `   • ${a}`).join("\n") : ""}`);
     } catch (e) {
-      const m = e instanceof Error ? e.message : "";
-      const cause = e instanceof Error ? (e.cause as { code?: string } | undefined)?.code : undefined;
-      erros.push(`${f.name}: ` + (m === "fetch failed" || cause === "ECONNREFUSED" || cause === "ECONNRESET"
-        ? `não consegui falar com o extrator em ${base}. Ele está rodando (uvicorn app:app --port 8001)? No Windows, use http://127.0.0.1:8001 no .env.local em vez de localhost.`
-        : m || "falha desconhecida"));
+      erros.push(`${f.name}: ${e instanceof Error && e.message ? e.message : "falha desconhecida"}`);
     }
   }
   if (!ok.length && !erros.length) return { error: "Selecione ao menos um PDF." };

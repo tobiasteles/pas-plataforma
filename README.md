@@ -16,13 +16,15 @@ O admin recebe o PDF, extrai as questões/figuras e grava no banco. A extração
 ```
 cd extrator
 pip install -r requirements.txt
-uvicorn app:app --port 8001
+python -m uvicorn app:app --host 127.0.0.1 --port 8001
 ```
-No `.env.local`: `EXTRATOR_URL=http://localhost:8001` e `EXTRATOR_KEY` (opcional; use a mesma no serviço: `EXTRATOR_KEY=... uvicorn ...`).
+No `.env.local`: `EXTRATOR_URL=http://127.0.0.1:8001`. No seu computador a chave é opcional.
 Aí, em **/admin → Enviar prova em PDF**, selecione o(s) PDF(s) (pode ser parte 1 e parte 2) e clique em *Extrair e salvar*.
 As figuras ficam no banco (tabela `stored_images`, servidas em `/api/img/…`), então não precisa copiar imagens.
 
-**Em produção:** suba `extrator/` (tem Dockerfile) no Render, Railway ou Fly.io e aponte `EXTRATOR_URL` para ele. Na Vercel, o corpo da requisição tem limite de ~4,5 MB por envio: mande um PDF por vez (as provas do PAS têm 0,2–2,3 MB). Se o PDF for maior, rode o site localmente apontando para o mesmo banco Neon.
+**Segurança do extrator.** Com `EXTRATOR_KEY` definida no serviço, todo pedido (menos `/saude`) precisa mandar a mesma chave. **Sem chave, o serviço só aceita conexões do próprio computador** (antes ficava aberto para qualquer um). Também há limite de tamanho do PDF (`EXTRATOR_MAX_MB`, padrão 25), limite de pedidos ao mesmo tempo (`EXTRATOR_MAX_SIMULTANEOS`, padrão 3, o resto recebe 503) e a documentação interativa (`/docs`) fica desligada (`EXTRATOR_DOCS=1` liga). No site, se a `EXTRATOR_URL` não for do próprio computador, a `EXTRATOR_KEY` é obrigatória e o endereço precisa ser `https://`.
+
+**Em produção:** suba `extrator/` (tem Dockerfile) no Render, Railway ou Fly.io, defina `EXTRATOR_KEY` lá (uma chave longa e aleatória; ex.: `python -c "import secrets; print(secrets.token_urlsafe(32))"`) e a mesma no site, e aponte `EXTRATOR_URL` (https) para ele. Na Vercel, o corpo da requisição tem limite de ~4,5 MB por envio: mande um PDF por vez (as provas do PAS têm 0,2–2,3 MB). Se o PDF for maior, rode o site localmente apontando para o mesmo banco Neon.
 
 ## Atualizar questões (alternativa pelo JSON)
 Rode o extrator Python (`extrair.py` + `classificar.py`), copie as novas imagens para `public/dados/imagens/` e reenvie o `questoes.json` em /admin. Reenviar é seguro: atualiza sem duplicar e preserva gabarito/resolução já editados.
