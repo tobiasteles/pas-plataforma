@@ -12,6 +12,11 @@ export type QuestionFilters = {
   year?: number;
   difficulty?: "facil" | "media" | "dificil";
   q?: string;
+  /** Só vale com userId: filtra pelo que o aluno já fez. "erradas" = errou e ainda não acertou depois. */
+  situacao?: "nao-resolvidas" | "erradas" | "certas";
+  userId?: string;
+  /** recentes (padrão sem busca), antigas, relevancia (padrão com busca) */
+  order?: "recentes" | "antigas" | "relevancia";
   listId?: number;
   page?: number;
   pageSize?: number;
@@ -35,6 +40,13 @@ function where(f: QuestionFilters): SQL | undefined {
   if (f.workId)
     c.push(exists(db.select({ x: sql`1` }).from(s.questionWorks)
       .where(and(eq(s.questionWorks.questionId, s.questions.id), eq(s.questionWorks.workId, f.workId)))));
+  if (f.userId && f.situacao === "nao-resolvidas")
+    c.push(sql`not exists (select 1 from user_answers ua where ua.user_id = ${f.userId} and ua.question_id = ${s.questions.id})`);
+  if (f.userId && f.situacao === "certas")
+    c.push(sql`exists (select 1 from user_answers ua where ua.user_id = ${f.userId} and ua.question_id = ${s.questions.id} and ua.is_correct = true)`);
+  if (f.userId && f.situacao === "erradas")
+    c.push(sql`exists (select 1 from user_answers ua where ua.user_id = ${f.userId} and ua.question_id = ${s.questions.id} and ua.is_correct = false
+      and not exists (select 1 from user_answers ub where ub.user_id = ua.user_id and ub.question_id = ua.question_id and ub.is_correct = true and ub.created_at > ua.created_at))`);
   if (f.listId)
     c.push(exists(db.select({ x: sql`1` }).from(s.listItems)
       .where(and(eq(s.listItems.questionId, s.questions.id), eq(s.listItems.listId, f.listId)))));
@@ -49,8 +61,13 @@ export async function searchQuestions(f: QuestionFilters) {
   const base = db.select({ q: s.questions, ctx: s.contexts }).from(s.questions).leftJoin(s.contexts, eq(s.contexts.id, s.questions.contextId)).where(w);
   const q = limparBusca(f.q);
   const ordem = [desc(s.questions.year), asc(s.questions.examLabel), asc(s.questions.language), asc(s.questions.number)];
-  // com texto de busca, o que mais combina vem primeiro; empate: ordem normal
-  const rows = await base.orderBy(...(f.random ? [sql`random()`] : q ? [desc(relevanciaBusca(q)), ...ordem] : ordem))
+  const maisAntigas = [asc(s.questions.year), asc(s.questions.examLabel), asc(s.questions.language), asc(s.questions.number)];
+  // com texto de busca, o que mais combina vem primeiro (a menos que peçam outra ordem); empate: ordem normal
+  const ordenacao = f.random ? [sql`random()`]
+    : f.order === "antigas" ? maisAntigas
+    : f.order === "recentes" ? ordem
+    : q ? [desc(relevanciaBusca(q)), ...ordem] : ordem;
+  const rows = await base.orderBy(...ordenacao)
     .limit(pageSize).offset((page - 1) * pageSize);
   const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(s.questions).leftJoin(s.contexts, eq(s.contexts.id, s.questions.contextId)).where(w);
   return { items: await hydrate(rows), total: count, page, pageSize };

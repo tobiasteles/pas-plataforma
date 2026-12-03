@@ -3,6 +3,7 @@ import { useRef, useState, useTransition } from "react";
 import { registrarResposta } from "@/actions/answers";
 import type { QuestionView } from "@/lib/queries";
 import { EnunciadoEmImagem, VerNaProva, textoVazio, urlRecorte } from "@/components/RecorteDaQuestao";
+import Destacado from "@/components/Destacado";
 
 export type Answer = { answer: string | null; status: "certeza" | "duvida" | "branco" };
 type Feedback = { isCorrect: boolean | null; delta: number; correctAnswer: string | null; explanation: string | null };
@@ -18,9 +19,11 @@ type Props = {
   simuladoId?: number;
   actions?: React.ReactNode;
   showContext?: boolean;
+  /** palavras buscadas, para destacar no enunciado */
+  destacar?: string[];
 };
 
-export default function QuestionCard({ q, mode, value, onChange, actions, showContext = true }: Props) {
+export default function QuestionCard({ q, mode, value, onChange, actions, showContext = true, destacar }: Props) {
   const [local, setLocal] = useState<Answer>({ answer: null, status: "certeza" });
   const cur = value ?? local;
   const [fb, setFb] = useState<Feedback | null>(null);
@@ -62,7 +65,7 @@ export default function QuestionCard({ q, mode, value, onChange, actions, showCo
 
       {textoVazio(q.text) && urlRecorte(q.cropImage)
         ? <EnunciadoEmImagem src={urlRecorte(q.cropImage)!} numero={q.number} />
-        : <p className="whitespace-pre-line"><b className="mr-1.5">{q.number}</b>{q.text}</p>}
+        : <p className="whitespace-pre-line"><b className="mr-1.5">{q.number}</b>{destacar?.length ? <Destacado texto={q.text} termos={destacar} /> : q.text}</p>}
       {q.images.map((src) => <img key={src} src={`/${src}`} alt="figura da questão" className="max-w-full rounded border bg-white" loading="lazy" />)}
       {!textoVazio(q.text) && urlRecorte(q.cropImage) && <VerNaProva src={urlRecorte(q.cropImage)!} numero={q.number} />}
 
