@@ -6,7 +6,7 @@ import { db, schema as s } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import CriarEmMassa from "@/components/CriarEmMassa";
 import LotesEmMassa from "@/components/LotesEmMassa";
-import { gabaritoLimpo } from "@/lib/massa";
+import { conflitosDoRelatorio, gabaritoLimpo } from "@/lib/massa";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +47,7 @@ export default async function LotesPage({ searchParams }: { searchParams: Promis
       <section className="space-y-2">
         <h2 className="font-bold">Lotes criados</h2>
         {lotes.length === 0 && <p className="text-sm text-suave">Nenhum lote ainda.</p>}
-        {lotes.length > 0 && <LotesEmMassa lotes={lotes.map(({ report, ...l }) => { const g = gabaritoLimpo(report); return { ...l, gabOk: g.ok, gabMotivo: g.ok ? null : g.motivo }; })} />}
+        {lotes.length > 0 && <LotesEmMassa lotes={lotes.map(({ report, ...l }) => { const g = gabaritoLimpo(report); return { ...l, gabOk: g.ok, gabMotivo: g.ok ? null : g.motivo, conflitos: conflitosDoRelatorio(report).slice(0, 15) }; })} />}
       </section>
 
       <section className="space-y-2">

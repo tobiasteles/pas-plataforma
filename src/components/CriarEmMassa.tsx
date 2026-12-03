@@ -24,7 +24,7 @@ export default function CriarEmMassa({ pastas }: { pastas: PastaSaida[] }) {
           <div key={p.nome} className="card flex items-center gap-2 text-sm">
             <input type="checkbox" name="pastas" value={p.nome} checked={sel.has(p.nome)} onChange={() => alternar(p.nome)} aria-label={`Marcar ${p.nome}`} />
             <div className="min-w-0 flex-1"><b className="break-all">{p.nome}</b><div className="text-xs text-suave">{p.itens ?? "?"} itens{p.gab ? ` · gabarito ${p.gab}` : " · sem gabarito"}{p.jaTem ? " · já tem lote" : ""}</div></div>
-            <BotaoEnvio formAction={criarLote} name="pasta" value={p.nome} className="btn">{p.jaTem ? "Atualizar" : "Criar"}</BotaoEnvio>
+            <BotaoEnvio formAction={criarLote.bind(null, p.nome)} className="btn">{p.jaTem ? "Atualizar" : "Criar"}</BotaoEnvio>
           </div>
         ))}
       </div>

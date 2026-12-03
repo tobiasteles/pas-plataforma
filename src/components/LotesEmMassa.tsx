@@ -7,11 +7,13 @@ import { AvisoTrabalhando, BotaoEnvio } from "@/components/BotaoEnvio";
 export type LoteResumo = {
   id: number; label: string; exam: string; status: string; gab: string | null;
   pend: number; apr: number; rej: number; imp: number; gabAprovado: boolean; gabOk: boolean; gabMotivo: string | null;
+  conflitos: { id: string; problema: string }[];
 };
 
 /** Lista dos lotes com marcação: aprovar sem alerta, aprovar gabarito e importar, tudo para vários de uma vez. */
 export default function LotesEmMassa({ lotes }: { lotes: LoteResumo[] }) {
   const [sel, setSel] = useState<Set<number>>(new Set());
+  const [semGab, setSemGab] = useState(false);
   const marcar = (f: (l: LoteResumo) => boolean) => setSel(new Set(lotes.filter(f).map((l) => l.id)));
   const alternar = (id: number) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const naoImportadas = lotes.filter((l) => l.pend + l.apr > 0).length;
@@ -35,8 +37,15 @@ export default function LotesEmMassa({ lotes }: { lotes: LoteResumo[] }) {
               <span>{l.pend} pendentes · {l.apr} aprovadas · {l.rej} excluídas · {l.imp} importadas</span>
             </Link>
             <span className="text-xs text-suave">
-              {l.status} · {!l.gab ? "sem gabarito" : l.gabAprovado ? "gabarito aprovado" : l.gabOk ? `gabarito ${l.gab} (limpo)` : `gabarito ${l.gab}: ${l.gabMotivo} → conferir`}
+              {l.status} · {l.gabAprovado ? "gabarito aprovado" : !l.gab ? "sem gabarito" : l.gabOk ? `gabarito ${l.gab} (limpo, pode aprovar)` : <span className="text-orange-800">{l.gabMotivo} → conferir</span>}
             </span>
+            {l.conflitos.length > 0 && !l.gabAprovado && (
+              <details className="w-full text-xs">
+                <summary className="cursor-pointer font-bold text-red-700">Ver os {l.conflitos.length} conflito(s) do gabarito</summary>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-red-700">{l.conflitos.map((c) => <li key={c.id}><code>{c.id}</code>: {c.problema}</li>)}</ul>
+                <Link href={`/admin/lotes/${l.id}`} className="mt-1 inline-block underline">abrir o lote para conferir e aprovar</Link>
+              </details>
+            )}
           </div>
         ))}
       </div>
@@ -54,7 +63,10 @@ export default function LotesEmMassa({ lotes }: { lotes: LoteResumo[] }) {
           <div className="text-xs font-bold text-suave">2 · Publicar no site</div>
           <label className="flex items-center gap-2"><input type="checkbox" name="atualizar" /> Atualizar também as questões que já existem no site (cuidado: sobrescreve edições feitas no admin).</label>
           <label className="flex items-center gap-2"><input type="checkbox" name="recortes" /> Guardar o recorte original de TODAS as questões (todas ganham “Ver na prova original”).</label>
-          {semGabarito > 0 && <p className="text-xs text-orange-800">{semGabarito} lote(s) marcado(s) têm aprovadas mas o gabarito NÃO está aprovado: as questões entram sem resposta correta.</p>}
+          <label className="flex items-center gap-2"><input type="checkbox" name="semGabarito" checked={semGab} onChange={(e) => setSemGab(e.target.checked)} /> Importar também os lotes sem gabarito aprovado (as questões ficam SEM resposta correta até você reimportar).</label>
+          {semGabarito > 0 && (semGab
+            ? <p className="text-xs text-red-700">{semGabarito} lote(s) marcado(s) têm aprovadas mas o gabarito NÃO está aprovado: as questões vão entrar SEM resposta correta.</p>
+            : <p className="text-xs text-orange-800">{semGabarito} lote(s) marcado(s) têm aprovadas mas o gabarito NÃO está aprovado: esses serão PULADOS (aprove o gabarito primeiro).</p>)}
           <BotaoEnvio className="btn btn-primary" formAction={importarVarios} disabled={sel.size === 0}
             confirmar={`Importar as questões aprovadas de ${sel.size} lote(s) para o site? Elas ficam visíveis para os alunos.`}>Importar aprovadas dos marcados</BotaoEnvio>
         </div>

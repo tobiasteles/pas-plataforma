@@ -43,3 +43,19 @@ export function listarCurto(itens: string[], max = 4): string {
 export function idsDoForm(valores: FormDataEntryValue[], max = 100): number[] {
   return [...new Set(valores.map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0))].slice(0, max);
 }
+
+/** Os conflitos do gabarito que o extrator anotou no relatório do lote: [{ id, problema }]. Qualquer coisa estranha vira lista vazia. */
+export function conflitosDoRelatorio(relatorio: unknown): { id: string; problema: string }[] {
+  const c = (relatorio as { gabarito?: { conflitos?: unknown } | null } | null)?.gabarito?.conflitos;
+  if (!Array.isArray(c)) return [];
+  return c.filter((x): x is { id: string; problema: string } => typeof x?.id === "string" && typeof x?.problema === "string").map((x) => ({ id: x.id, problema: x.problema }));
+}
+
+/**
+ * Importação em massa: lote sem gabarito aprovado fica de fora (as questões entrariam SEM resposta correta),
+ * a não ser que a pessoa peça de propósito (`permitirSemGabarito`).
+ */
+export function separarPorGabarito<T extends { gabaritoAprovado: boolean }>(lotes: T[], permitirSemGabarito: boolean): { importar: T[]; pulados: T[] } {
+  if (permitirSemGabarito) return { importar: lotes, pulados: [] };
+  return { importar: lotes.filter((l) => l.gabaritoAprovado), pulados: lotes.filter((l) => !l.gabaritoAprovado) };
+}

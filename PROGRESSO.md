@@ -16,8 +16,9 @@
 - [ ] 5 — banco/infra, em partes:
   - [x] 5a — imagens fora do Postgres (Cloudflare R2) + correção do formato das figuras importadas por lote
   - [~] 5b — busca por texto (código pronto; falta colar `drizzle/0002_busca.sql` no Neon e testar em /questoes)  ·  [~] 5c — importação em lote (código pronto; falta testar com várias provas de verdade)  ·  [~] 5d — endpoint protegido do extrator (código pronto; falta testar o serviço com o FastAPI de verdade)  ·  [~] 5e — faxina e manutenção (código pronto; falta rodar a análise no seu banco e no R2 de verdade)
-- [ ] 6 — site (filtros, páginas públicas, celular, acessibilidade, estudo)
+- [ ] 6 — site do aluno (plano completo mais abaixo: 6.0 provas reais · 6a filtros · 6b páginas públicas · 6c celular/acessibilidade · 6d estudo · 6e diferenciais PAS · 6f professor/turmas · 6g resolução comentada · 6h publicar)
 - [ ] 7 — modelo local de disciplinas treinável + login/segurança + IA por botão + docs
+- [ ] 8 — TESTES de todas as partes de todas as etapas (a etapa mais importante; roda antes de entregar; plano detalhado mais abaixo)
 
 ## Comandos úteis (pasta extrator/)
 - `python processar_pasta.py PASTA_PDFS SAIDA [--sem-imagens]` → prova.json, imagens/, recortes/, relatorio.md/json; sai com código 1 se as metas falharem
@@ -32,6 +33,7 @@
 - Antigos ainda no repo (não mais usados pelo fluxo novo): `extrair.py` (só helpers), `classificar.py`, `corrigir_json.py`, `refinar.py` (remover instrução de misturar texto-base: Etapa 7)
 
 ## Decisões / aprendizados
+- Botão com `formAction` de função NÃO pode ter `name`/`value` (o React sobrescreve e o valor se perde); para levar um valor use `acao.bind(null, valor)` (foi o bug dos botões "Criar/Atualizar" por prova na 5c).
 - PAS3 tem 140 itens: 3 línguas × 10 + itens 11–120. Os 3 PDFs de amostra (2008, 2015, 2023): 140/140 em todos.
 - Item número só vale se for o próximo da sequência, estiver na margem da coluna e não for "106 e 107 ..." (continuação de frase).
 - Blocos = separados por linhas finas ≥ 225 pt; no topo de coluna sem linha, decide por pontuação/figura.
@@ -107,6 +109,7 @@
 - Um lote que falha não impede os outros (a mensagem lista os que falharam); repetir é seguro: o que já foi importado é pulado. A página mostra "Trabalhando…" e o botão fica travado enquanto roda.
 - Ficou mais rápido: `criarLoteDe` grava 8 por vez e `importarLote` copia as imagens 8 por vez e grava as questões 6 por vez (`emParalelo`). As operações no banco são as mesmas de antes; `criarLote`/`importarAprovadas` (uma prova) viraram "cascas" dos mesmos núcleos.
 - Verificado: `src/lib/massa.ts` (paralelismo, regra do gabarito, mensagens, ids do formulário). NÃO testado contra o banco de verdade: a conferência é rodar com 2-3 provas e olhar as contagens.
+- Ajustes depois do primeiro uso (3/12/2026): a lista mostra os CONFLITOS do gabarito de cada lote ali mesmo ("Ver os N conflito(s)"); texto de status sem repetição; e a importação em massa agora PULA lotes sem gabarito aprovado (antes importava e as questões entravam sem resposta: foi o que aconteceu com as 15 questões do PAS 1 – 2005). Para importar assim mesmo, marcar "Importar também os lotes sem gabarito aprovado".
 
 ## Etapa 5d (serviço HTTP do extrator protegido)
 - `extrator/seguranca.py` (só biblioteca padrão, testado): chave comparada em tempo constante; SEM `EXTRATOR_KEY` o serviço só aceita 127.0.0.1/::1 (antes ficava ABERTO para todo mundo; `EXTRATOR_PERMITIR_SEM_CHAVE=1` libera de propósito); leitura do arquivo em pedaços com limite (`EXTRATOR_MAX_MB`, padrão 25); `Portao` limita pedidos simultâneos (`EXTRATOR_MAX_SIMULTANEOS`, padrão 3; o resto recebe 503).
@@ -122,8 +125,135 @@
 - Verificado: regras puras em Node; listagem paginada/apagar contra um R2 falso (inclui R2 recusando); os 7 cenários antigos do storage continuam passando. NÃO rodado no seu banco/R2 de verdade: comece por "Analisar agora" (só lê).
 - Fora do escopo (ideias para depois): importação em segundo plano com barra de progresso, processar PDFs pelo site, backup automático dos recortes manuais no R2.
 
-## Próximo passo (Etapa 6: site)
-Depois: Etapa 7 (modelo local de disciplinas, login/segurança, IA por botão, docs).
+## AGORA (antes da Etapa 6): importar as provas de verdade (6.0)
+- [ ] pas1-2005: o gabarito é PRELIMINAR. Decidir: procurar o definitivo ou aprovar o preliminar sabendo que itens podem mudar.
+- [ ] pas1-2006: 4 conflitos no gabarito. Abrir o lote, ver a lista em vermelho e corrigir.
+- [ ] Aprovar sem alerta + aprovar gabarito → importar esses 2 lotes → conferir no site. As 15 questões de teste que já estão no site estão SEM gabarito: reimportar com "Atualizar também as questões que já existem".
+- [ ] Depois os demais lotes completos (36 provas com gabarito ≥ 90%). Pendentes conhecidos: 2011 (0–1 itens), 2017, PAS2 2009, PAS1 2005, PAS2 2014 (gabarito 84%), provas _p1/_p2 de 2020/2021/2025.
+- [ ] Rodar "Analisar agora" em /admin/manutencao: 0 figuras quebradas. Só apagar as "imagens sem uso" depois de importar tudo.
+- [ ] Pendências do usuário: REVOGAR as chaves NVIDIA/Groq/Ollama; conferir os rótulos provisórios de tests/golden_disciplinas.json; checar se as provas de 2005–2010 são escaneadas (não há OCR no projeto).
+
+## Etapa 6 — site do aluno (plano completo; ideias combinadas em 3/12/2026)
+Princípio: as plataformas pagas vendem CONTEÚDO produzido (simulados inéditos, resoluções, videoaulas). Nossa vantagem é o ACERVO OFICIAL ESTRUTURADO (disciplina, obra, tipo de item, gabarito): a aposta é APRENDER COM OS DADOS e personalizar, não competir produzindo conteúdo.
+Ordem combinada: 6.0 dados reais → 6a → 6b → 6c → 6d → 6e → 6f → 6g → 6h. Cada sub-etapa nasce com seus testes (regra de ouro) e termina com "pode seguir".
+- [ ] **6a — Filtros e busca** (a busca por texto já existe: 5b). Filtros combináveis e compartilháveis por link, ordenação, destaque do termo achado, contagem de resultados, "só as que ainda não resolvi / só as que errei", salvar filtros.
+- [ ] **6b — Páginas públicas e SEO**: /questao/[id], página de cada prova (ano + etapa), página de cada obra; sitemap, metadados, JSON-LD, texto alternativo nas figuras.
+- [ ] **6c — Celular e acessibilidade** (meta: WCAG AA): teclado completo, foco visível, leitor de tela, contraste, zoom 200%, modo escuro, tamanho de letra ajustável, funcionar bem em celular simples e rede lenta (PWA/offline é opcional).
+- [ ] **6d — Estudo**: caderno de erros com revisão espaçada (as erradas voltam em 1, 3, 7 e 21 dias, com meta diária curta); listas; simulado de verdade (tempo real, cartão-resposta, relatório com tempo por item e acertos por disciplina); desempenho por disciplina/tema/obra/ano com gráfico de evolução; metas e nota prevista por curso (calculadora de escore e simulação de cursos já planejadas).
+- [ ] **6e — Diferenciais do PAS** (as ideias fortes):
+  1. Treino de Certo/Errado: depois de responder, destacar as palavras-armadilha ("sempre", "nunca", "apenas", "todos", "somente") e mostrar em QUAIS tipos de armadilha o aluno mais cai (começa com lista de palavras; não precisa de IA).
+  2. Radar "o que mais cai": frequência por disciplina, tema e obra, ano a ano, filtrável e ligada ao ponto fraco do aluno (depende das disciplinas bem classificadas: Etapa 7).
+  3. Página de cada obra: em que anos/etapas caiu, como é cobrada, as questões e o progresso do aluno nela (toda questão do PAS nasce de uma obra de referência).
+  4. "Vale arriscar?": pontuação real do Cebraspe, efeito de deixar em branco ou chutar, nota prevista por curso.
+  5. Semáforo da língua estrangeira: na 3ª etapa, zerar ou negativar a língua estrangeira desclassifica; avisar o risco do aluno.
+  6. Rota do triênio: metas por curso e plano por etapa (PAS 1, 2 e 3), com "faltam X pontos".
+- [ ] **6f — Modo professor e turmas**: criar listas e simulados para uma turma, ver quais itens a turma mais errou, exportar para PDF. É o diferencial mais difícil de copiar; fica depois do site no ar.
+- [ ] **6g — Resolução comentada**: comentários de professores por questão; botão de IA opcional, uma questão por vez, desligado por padrão (junta com a 7c).
+- [ ] **6h — Publicar**: Vercel + Neon + R2 + extrator protegido; variáveis R2_* e EXTRATOR_* cadastradas lá; domínio; backup do banco e dos recortes manuais (hoje só existem no computador).
+- Ideias para depois: redação (critérios do Cebraspe + autoavaliação), calendário/datas do PAS, ranking anônimo e percentil, conquistas leves.
+
+## Etapa 7 — plano
+- [ ] **7a — Modelo local de disciplinas treinável**: classifica as questões por disciplina sem IA e sem internet, aprendendo com as correções do admin (léxico em `disciplinas.json` + treino); métrica por disciplina num conjunto de referência; todo treino é reproduzível e versionado.
+- [ ] **7b — Login e segurança**: contas de aluno/professor/admin, sessões, proteção contra abuso, cabeçalhos de segurança, LGPD (termos, privacidade, exclusão de conta).
+- [ ] **7c — IA por botão**: opcional, uma questão por vez, desligada por padrão (LLM_REFINAR=0), com limite de custo e falha elegante sem chave.
+- [ ] **7d — Documentação**: README testado do zero numa máquina limpa; guia do admin (fluxo prova → lote → aprovar → importar → manutenção); guia de manutenção e backup.
+
+## Etapa 8 — TESTES (a etapa mais importante; fecha o projeto antes da entrega)
+Ideia central: testar TUDO, de ponta a ponta, num ambiente separado, e só entregar com os critérios da seção 8.13 cumpridos. Os resultados vão numa tabela `TESTES.md` (teste · etapa · como · resultado · data · commit).
+Regra de ouro que vale já: cada etapa nova nasce com seus testes; a Etapa 8 é a passada COMPLETA, e todo bug achado vira um teste que não deixa ele voltar.
+
+### 8.0 Dívida de testes (o que até aqui foi verificado só EM PARTE)
+- [ ] Nenhuma tela React foi renderizada por quem escreveu o código (só tipos e sintaxe); o que existe de teste visual é o seu uso à mão. → cobrir com E2E (8.1).
+- [ ] Vários testes de lógica (recorte, faxina, massa, imagem, extrator.ts, storage) foram rodados só em pastas temporárias e NÃO estão no repositório. → portar para o repositório (Vitest).
+- [ ] 5b busca: o SQL (`drizzle/0002_busca.sql` e `src/lib/busca.ts`) nunca foi executado por quem escreveu; só o seu teste manual. Falta registrar os 5 casos (acento, pedaço de palavra, "frase exata", -excluir, filtro de ano).
+- [ ] 5c: aprovar e importar EM MASSA nunca rodou em lote real (só criar). O núcleo de importação foi refatorado (`importarLote`) e precisa de teste de integração com banco.
+- [ ] 5d: confirmar que os 4 testes com FastAPI de verdade rodaram (e não ficaram "skipped") na sua máquina; o build do Docker nunca foi executado; falta testar o serviço remoto com https e chave.
+- [ ] 5e: só a ANÁLISE foi rodada; as faxinas que apagam nunca foram executadas (testar num bucket e banco de teste).
+- [ ] 4e: "Extrair texto da área" nunca foi testado em PDF escaneado (2005–2010) nem em provas fora das 3 de amostra.
+- [ ] Publicação (Vercel) e variáveis de ambiente de produção: nunca testadas.
+
+### 8.1 Base de testes (montar primeiro)
+- [ ] Ambiente de teste separado: branch do Neon (nunca o banco real), bucket R2 de teste, pasta SAIDA de teste com 3 provas pequenas, usuários de teste (aluno, professor, admin).
+- [ ] Scripts: `npm test` (Vitest: unitários e integração), `npm run test:e2e` (Playwright: o navegador de verdade), `python -m unittest discover -s tests` (extrator).
+- [ ] CI no GitHub Actions rodando tudo a cada envio; `npm run build` e `tsc --noEmit` sem erro; lint sem erro.
+- [ ] Portar para o repositório os testes que hoje estão só fora dele (lista na 8.0).
+
+### 8.2 Extrator e gabarito (Etapas 0–2)
+- [ ] Unitários e golden das 3 provas de amostra continuam passando (já existem; ~49 testes Python).
+- [ ] Rodada em TODA a biblioteca (66 PDFs de prova): metas do relatório por prova (itens esperados da edição, lacunas 0, gabarito ≥ 99% casado, conflitos 0 ou resolvidos). Lista final de provas aprovadas × pendentes.
+- [ ] Casos difíceis: PDF escaneado (2005–2010), gabarito preliminar × definitivo, itens anulados, discursivas (tipo D), provas _p1/_p2, texto-base compartilhado, itens de língua estrangeira (esp/fra/ing).
+- [ ] Idempotência: processar duas vezes dá o mesmo resultado; sem chave de IA e sem internet funciona igual.
+- [ ] Amostragem humana: sortear 30 questões por etapa (PAS 1, 2, 3) e comparar texto, alternativas, figura e gabarito com o PDF. Meta: ≥ 98% corretas; cada erro vira regra ou teste.
+
+### 8.3 Lote, aprovação e editor de recorte (Etapas 3–4)
+- [ ] Criar lote; reenviar NÃO apaga o que foi editado, aprovado ou excluído; lote só com pasta válida; erro claro quando falta prova.json.
+- [ ] Aprovar/excluir/desfazer; "aprovar sem alerta" nunca aprova item com alerta; importar não duplica; gabarito só entra se aprovado; "atualizar existentes" sobrescreve só quando marcado.
+- [ ] Editor de recorte: várias áreas empilhadas na ordem; página lembrada; rascunho recuperado ao reabrir; salvar como recorte e como figura; apagar questão criada à mão; "voltar ao recorte do extrator"; questão criada à mão entra na posição certa e com o gabarito.
+- [ ] "Extrair texto da área": igual ao extrator (418 de 420 na amostra); aviso em (cid:N); erro claro sem Python ou sem PDF; alternativas A–D.
+- [ ] Regra do aluno: texto vazio + recorte → imagem no lugar do texto; texto + recorte → botão "Ver na prova original".
+
+### 8.4 Infra (Etapa 5)
+- [ ] 5a R2: gravar, ler, apagar, listar paginado; sem chaves cai no Postgres; imagem antiga corrompida (data URL) sai certa; migração do Postgres para o R2 conferida (contagem e bytes).
+- [ ] 5b busca: acento, pedaço de palavra, frase exata, exclusão, relevância, filtro combinado, caracteres especiais e tentativa de injeção SQL; SQL de `0002_busca.sql` repetível sem erro; desempenho (8.9).
+- [ ] 5c massa: criar, aprovar e importar vários lotes; um lote com erro não derruba os outros; repetir é seguro; aviso de gabarito não aprovado; tempo para 40 lotes.
+- [ ] 5d extrator HTTP: sem chave só aceita 127.0.0.1; com chave exige o cabeçalho; PDF grande recusado (413); não-PDF recusado (422); excesso de pedidos (503); /docs fechado; site recusa extrator remoto sem chave ou sem https; build real do Docker e execução como usuário comum.
+- [ ] 5e faxina: análise confere com a realidade; as faxinas que apagam respeitam a carência de 2 dias, nunca apagam o que está em uso e bloqueiam quando algo parece erro de leitura; R2 sem permissão de listar/apagar mostra mensagem clara.
+
+### 8.5 Site do aluno (Etapa 6): critérios por funcionalidade
+- [ ] Filtros e busca: cada filtro sozinho e combinado; link compartilhado reproduz o resultado; paginação; resultado vazio com mensagem amigável.
+- [ ] Páginas públicas: abrem sem login; título e descrição por página; sitemap lista só o que existe; figuras com texto alternativo; página inexistente mostra 404 útil.
+- [ ] Estudo: responder grava; revisão espaçada reapresenta no dia certo; simulado conta o tempo, salva o progresso e fecha corretamente se o aluno sair; pontuação do Cebraspe conferida à mão em 5 casos (com e sem erros nos itens A).
+- [ ] Diferenciais: as palavras-armadilha são conferidas à mão em 50 itens (precisão); o radar bate com contagem direta no banco; a página da obra lista todas as questões marcadas com a obra; o semáforo da língua estrangeira acende nos casos certos.
+- [ ] Professor/turmas: o aluno de uma turma não vê dados de outra; relatório da turma bate com as respostas gravadas.
+
+### 8.6 Segurança e login (Etapa 7b)
+- [ ] Autorização: aluno não entra em /admin nem consegue chamar nenhuma ação de admin (auditar TODAS as server actions: cada uma começa com `requireAdmin` ou checagem equivalente) nem as rotas /api/lote/*.
+- [ ] Dados de outros: aluno A não vê listas, respostas, desempenho nem turmas do aluno B (teste de acesso por id).
+- [ ] Sessão e senha: hash forte, cookie httpOnly/secure/sameSite, bloqueio contra tentativas repetidas, recuperação de senha segura.
+- [ ] Entradas: upload do recorte só aceita WebP/PNG pelos bytes e até 6 MB; nomes de arquivo e pastas sem "..".
+- [ ] Segredos: nenhuma chave no repositório nem no histórico do git (rodar gitleaks); `.env*` ignorado; chaves antigas revogadas.
+- [ ] Dependências: `npm audit` e `pip-audit` sem alta/crítica em produção; cabeçalhos de segurança (CSP, X-Content-Type-Options, etc.).
+- [ ] LGPD: termos e privacidade conferidos; exclusão de conta e dos dados funciona.
+
+### 8.7 Modelo de disciplinas e IA (Etapa 7a/7c)
+- [ ] Modelo: acurácia por disciplina num conjunto de referência corrigido à mão; depois de treinar, nenhuma disciplina piora mais de 2 pontos; treino reproduzível; funciona sem internet.
+- [ ] IA: desligada por padrão; um botão = uma questão; sem chave mostra mensagem clara; a chave nunca vai para o navegador; limite de custo; nenhum dado pessoal do aluno é enviado.
+
+### 8.8 Acessibilidade e celular
+- [ ] axe-core automático em todas as páginas (0 violações sérias); só teclado (ordem do Tab, foco visível, nada que prenda o foco); leitor de tela NVDA nos 3 fluxos principais (achar uma questão, responder, ver o desempenho); contraste AA; zoom 200%; respeita "reduzir movimento".
+- [ ] Celular: larguras 360, 390 e 768; pelo menos 2 aparelhos reais (um Android simples); botões de toque ≥ 44 px; rede lenta simulada; nada corta ou rola para o lado.
+
+### 8.9 Desempenho e carga
+- [ ] Lighthouse (celular): acessibilidade, boas práticas e SEO ≥ 90; desempenho ≥ 80.
+- [ ] Busca: p95 < 300 ms com 5.000 e com 20.000 questões.
+- [ ] Importação: 40 lotes de uma vez, medindo tempo e memória; nenhuma falha por limite de conexão.
+- [ ] Carga: 50 alunos simultâneos num simulado sem erros e sem lentidão (conferir os limites do plano gratuito do Neon e da Vercel).
+
+### 8.10 Recuperação e operação
+- [ ] Montar tudo do ZERO numa máquina limpa seguindo só o README (clonar → variáveis → instalar → banco → rodar); corrigir o README onde travar.
+- [ ] Backup e restauração: banco (Neon) e recortes manuais; restaurar num ambiente limpo em menos de 30 minutos.
+- [ ] Reprocessar uma prova inteira não duplica nem perde edições; migrações de SQL repetíveis sem erro.
+- [ ] Publicação: variáveis na Vercel, deploy de prévia, voltar para a versão anterior (rollback).
+
+### 8.11 Auditoria final dos dados (toda a biblioteca)
+- [ ] 0 figuras quebradas (/admin/manutencao); 100% das provas importadas com gabarito aprovado (ou motivo registrado); contagem de questões por prova bate com o esperado da edição.
+- [ ] 100 questões sorteadas do banco final conferidas contra o PDF (texto, alternativas, figura, gabarito, disciplina): meta ≥ 98% corretas.
+
+### 8.12 Piloto com pessoas
+- [ ] 10 ou mais alunos usam por 1 semana; pelo menos 80% concluem um simulado sem ajuda; formulário de feedback; nenhum bug "bloqueante" aberto.
+- [ ] 1 a 2 professores testam o modo professor/turma.
+
+### 8.13 Critérios para ENTREGAR (proposta; ajustar com o Tobias)
+- [ ] Todos os testes automáticos verdes 3 vezes seguidas, no CI e na sua máquina.
+- [ ] Nenhum erro no console do navegador nos fluxos principais; build e tipos sem erro.
+- [ ] Segurança: 0 pendências "alta/crítica"; chaves antigas revogadas; autorização auditada.
+- [ ] Dados: auditoria final (8.11) aprovada; provas pendentes listadas com motivo.
+- [ ] Acessibilidade e desempenho nas metas da 8.8 e 8.9.
+- [ ] Backup restaurado com sucesso e README testado do zero.
+- [ ] Piloto concluído sem bug bloqueante.
+
+### 8.14 Relatório final
+- [ ] `TESTES.md` preenchido (o que passou, o que falhou, o que foi corrigido), lista de problemas conhecidos que ficam para depois e guia "o que fazer se der problema" para o dia a dia.
 
 Etapa 2: `gabarito.py` lê a GRADE por posição (texto corrido sai embaralhado), casa por etapa/ano/língua/número, guarda `status_gabarito`.
 Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos provisórios em tests/golden_disciplinas.json; checar OCR para provas 2005–2010 escaneadas.

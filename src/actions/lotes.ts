@@ -10,7 +10,7 @@ import { sincronizarProvas } from "@/lib/provas";
 import { guardarImagem } from "@/lib/storage";
 import { alertasDe, LINGUA_NOME, respostaValida, TIPO_ITEM, TIPOS, type Draft } from "@/lib/lotes";
 import { arquivosManuaisDoItem, novoIdDeQuestao, posicaoParaInserir } from "@/lib/recorte";
-import { emParalelo, gabaritoLimpo, idsDoForm, listarCurto } from "@/lib/massa";
+import { emParalelo, gabaritoLimpo, idsDoForm, listarCurto, separarPorGabarito } from "@/lib/massa";
 import { acharPdf, caixasValidas, lerTextoDaArea, MAX_CAIXAS, type TextoDaArea } from "@/lib/pdftexto";
 
 export type Estado = { ok?: string; error?: string } | undefined;
@@ -69,10 +69,13 @@ async function criarLoteDe(nome: string, userId: UserId): Promise<ResumoCriar | 
   return { batchId: batch.id, novos: aInserir.length - atualizados, atualizados, preservadas: protegidos.size };
 }
 
-/** Uma prova: cria/atualiza o lote e abre a tela dele. */
-export async function criarLote(fd: FormData) {
+/**
+ * Uma prova: cria/atualiza o lote e abre a tela dele. O nome da pasta chega "amarrado" ao botão (criarLote.bind(null, nome)):
+ * um botão com ação (formAction) não pode ter name/value, o React os sobrescreve.
+ */
+export async function criarLote(nome: string, _fd?: FormData) {
   const sess = await requireAdmin();
-  const r = await criarLoteDe(String(fd.get("pasta") ?? ""), sess.userId);
+  const r = await criarLoteDe(String(nome ?? ""), sess.userId);
   revalidatePath("/admin/lotes");
   if ("error" in r) redirect(`/admin/lotes?erro=${encodeURIComponent(r.error)}`);
   redirect(`/admin/lotes/${r.batchId}?msg=${encodeURIComponent(`Lote criado: ${r.novos} novas, ${r.atualizados} atualizadas, ${r.preservadas} preservadas (você já tinha mexido).`)}`);
@@ -424,8 +427,16 @@ export async function importarVarios(fd: FormData) {
   const op = { atualizar: fd.get("atualizar") === "on", todosRecortes: fd.get("recortes") === "on" };
   let importadas = 0, puladas = 0, lotes = 0, semAprovadas = 0;
   const falhas: string[] = [];
-  const rotulos = new Map((await db.select({ id: s.importBatches.id, label: s.importBatches.label }).from(s.importBatches).where(inArray(s.importBatches.id, ids))).map((r) => [r.id, r.label]));
-  for (const id of ids) {
+  const dados = await db.select({ id: s.importBatches.id, label: s.importBatches.label, gabaritoAprovado: s.importBatches.gabaritoAprovado }).from(s.importBatches).where(inArray(s.importBatches.id, ids));
+  const rotulos = new Map(dados.map((r) => [r.id, r.label]));
+  // lote sem gabarito aprovado fica de fora (as questões entrariam SEM resposta correta), a menos que se peça de propósito
+  const { importar, pulados } = separarPorGabarito(dados, fd.get("semGabarito") === "on");
+  const semGabarito: string[] = [];
+  for (const l of pulados) {
+    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.importItems).where(and(eq(s.importItems.batchId, l.id), eq(s.importItems.status, "aprovada")));
+    if (n > 0) semGabarito.push(`${l.label} (${n})`);
+  }
+  for (const id of importar.map((l) => l.id)) {
     try {
       const r = await importarLote(id, op, sess.userId);
       if ("error" in r) { if (r.vazio) semAprovadas++; else falhas.push(`${rotulos.get(id) ?? id}: ${r.error}`); }
@@ -436,7 +447,10 @@ export async function importarVarios(fd: FormData) {
   revalidatePath("/admin/lotes");
   voltarAosLotes(
     `${importadas} questões importadas de ${lotes} lote(s)${puladas ? `; ${puladas} já existiam e foram preservadas` : ""}${semAprovadas ? `; ${semAprovadas} lote(s) sem nada aprovado` : ""}.`,
-    falhas.length ? `${falhas.length} lote(s) com problema (pode repetir a importação, o que já entrou é pulado): ${listarCurto(falhas)}` : undefined,
+    [
+      semGabarito.length ? `${semGabarito.length} lote(s) NÃO foram importados porque o gabarito ainda não está aprovado: ${listarCurto(semGabarito)}. Aprove o gabarito no lote, ou marque “importar mesmo sem gabarito aprovado”.` : "",
+      falhas.length ? `${falhas.length} lote(s) com problema (pode repetir a importação, o que já entrou é pulado): ${listarCurto(falhas)}` : "",
+    ].filter(Boolean).join(" · ") || undefined,
   );
 }
 
