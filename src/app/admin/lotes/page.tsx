@@ -41,8 +41,8 @@ export default async function LotesPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <div className="flex items-baseline gap-3"><h1 className="text-2xl font-bold">Lotes de importação</h1><Link href="/admin" className="text-sm text-suave underline">voltar ao admin</Link></div>
       <p className="text-sm text-suave">Aqui você revisa o que o extrator leu <b>antes</b> de publicar. Nada aparece no site até você aprovar e clicar em “importar aprovadas”.</p>
-      {sp.erro && <p className="card text-sm text-red-700">{sp.erro}</p>}
-      {sp.msg && <p className="card text-sm text-green-800">{sp.msg}</p>}
+      {sp.erro && <p className="card text-sm text-erro">{sp.erro}</p>}
+      {sp.msg && <p className="card text-sm text-acerto-texto">{sp.msg}</p>}
 
       <section className="space-y-2">
         <h2 className="font-bold">Lotes criados</h2>
@@ -53,7 +53,7 @@ export default async function LotesPage({ searchParams }: { searchParams: Promis
       <section className="space-y-2">
         <h2 className="font-bold">Criar lote a partir da saída do extrator</h2>
         <p className="text-xs text-suave">Pasta lida: <code>{base}</code>. Gere com <code>python processar_pasta.py PASTA_PDFS SAIDA</code> (dentro de <code>extrator/</code>; use <code>SAIDA</code> como nome da saída ou defina <code>IMPORT_DIR</code> no <code>.env.local</code>).</p>
-        {out === null && <p className="card text-sm text-red-700">A pasta não existe ainda. Rode o extrator primeiro.</p>}
+        {out === null && <p className="card text-sm text-erro">A pasta não existe ainda. Rode o extrator primeiro.</p>}
         {out?.length === 0 && <p className="text-sm text-suave">A pasta está vazia.</p>}
         {out && out.length > 0 && <CriarEmMassa pastas={out.map((p) => ({ ...p, jaTem: criados.has(p.nome) }))} />}
       </section>

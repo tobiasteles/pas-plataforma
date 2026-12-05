@@ -14,24 +14,24 @@ export default async function Cursos({ searchParams }: { searchParams: Promise<{
     <>
       <h1 className="text-2xl font-bold">Quais cursos dá para passar?</h1>
       <form className="card flex flex-wrap items-end gap-2">
-        <label className="text-xs text-stone-500">Seu aproveitamento (%)<input name="nota" type="number" step="0.1" min={0} max={100} defaultValue={meu?.toFixed(1)} className="input mt-0.5 w-32" /></label>
+        <label className="text-xs text-suave">Seu aproveitamento (%)<input name="nota" type="number" step="0.1" min={0} max={100} defaultValue={meu?.toFixed(1)} className="input mt-0.5 w-32" /></label>
         <button className="btn btn-primary">Simular</button>
-        <p className="text-xs text-stone-500">{auto !== null ? `Preenchido com a média dos seus últimos ${feitos.length} simulados.` : "Faça um simulado para preencher automaticamente."}</p>
+        <p className="text-xs text-suave">{auto !== null ? `Preenchido com a média dos seus últimos ${feitos.length} simulados.` : "Faça um simulado para preencher automaticamente."}</p>
       </form>
       {meu === null || Number.isNaN(meu) ? null : (
         <div className="space-y-2">
           {cursos.map((c) => {
             const d = meu - c.cutoffPercent;
-            const st = d >= 5 ? ["Folga", "text-green-600"] : d >= 0 ? ["No limite", "text-amber-600"] : d >= -10 ? ["Perto", "text-orange-600"] : ["Distante", "text-red-600"];
+            const st = d >= 5 ? ["Folga", "text-acerto-texto"] : d >= 0 ? ["No limite", "text-duvida-texto"] : d >= -10 ? ["Perto", "text-duvida-texto"] : ["Distante", "text-erro"];
             return (
               <div key={c.id} className="card flex items-center gap-3">
-                <div><p className="font-medium">{c.name}</p><p className="text-xs text-stone-500">{c.campus}{c.shift ? ` · ${c.shift}` : ""} · corte {c.year}: {c.cutoffPercent.toFixed(1)}%</p></div>
+                <div><p className="font-medium">{c.name}</p><p className="text-xs text-suave">{c.campus}{c.shift ? ` · ${c.shift}` : ""} · corte {c.year}: {c.cutoffPercent.toFixed(1)}%</p></div>
                 <span className={`ml-auto text-sm font-semibold ${st[1]}`}>{st[0]} ({d >= 0 ? "+" : ""}{d.toFixed(1)} p.p.)</span>
               </div>);
           })}
-          {!cursos.length && <p className="text-stone-500">O administrador ainda não cadastrou cursos e notas de corte.</p>}
+          {!cursos.length && <p className="text-suave">O administrador ainda não cadastrou cursos e notas de corte.</p>}
         </div>)}
-      <p className="text-xs text-stone-500">Estimativa de treino: compara seu aproveitamento bruto com as notas de corte cadastradas pelo admin. A nota oficial do PAS é padronizada e combina as três etapas, então isso não é previsão de aprovação.</p>
+      <p className="text-xs text-suave">Estimativa de treino: compara seu aproveitamento bruto com as notas de corte cadastradas pelo admin. A nota oficial do PAS é padronizada e combina as três etapas, então isso não é previsão de aprovação.</p>
     </>
   );
 }

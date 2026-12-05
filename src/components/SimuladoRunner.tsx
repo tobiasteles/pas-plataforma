@@ -24,8 +24,8 @@ export default function SimuladoRunner({ simuladoId, questions }: { simuladoId: 
   }
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-10 flex items-center gap-4 rounded-xl border bg-white/95 p-3 backdrop-blur dark:border-stone-800 dark:bg-stone-900/95">
-        <span className="font-mono">{fmt(sec)}</span><span className="text-sm text-stone-500">{feitas}/{questions.length} respondidas</span>
+      <div className="sticky top-0 z-10 flex items-center gap-4 rounded-xl border border-linha bg-papel/95 p-3 backdrop-blur">
+        <span className="font-mono">{fmt(sec)}</span><span className="text-sm text-suave">{feitas}/{questions.length} respondidas</span>
         <button className="btn btn-primary ml-auto" disabled={pending} onClick={enviar}>Finalizar e ver escore</button>
       </div>
       {questions.map((q) => (

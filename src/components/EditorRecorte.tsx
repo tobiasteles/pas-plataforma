@@ -246,7 +246,7 @@ export default function EditorRecorte(p: Props) {
         <div className="card space-y-2">
           <div className="font-bold">Progresso do lote</div>
           <p className="text-xs text-suave">
-            <span className="font-bold text-green-800">{feitas} feitas</span> · <span className="font-bold text-orange-800">{comAlerta} com alerta</span> · {p.resumo.length} no total.
+            <span className="font-bold text-acerto-texto">{feitas} feitas</span> · <span className="font-bold text-duvida-texto">{comAlerta} com alerta</span> · {p.resumo.length} no total.
             Cada “Salvar” já grava na hora; sair e voltar não perde nada.
           </p>
           <div className="h-2 overflow-hidden rounded bg-folha" role="progressbar" aria-valuemin={0} aria-valuemax={p.resumo.length} aria-valuenow={feitas}><div className="h-full bg-mata" style={{ width: `${p.resumo.length ? (feitas / p.resumo.length) * 100 : 0}%` }} /></div>
@@ -257,7 +257,7 @@ export default function EditorRecorte(p: Props) {
                 className={`rounded px-1.5 py-0.5 text-xs font-bold ${x.situacao === "feito" ? "bg-green-100 text-green-900" : x.situacao === "pendente" ? "bg-orange-100 text-orange-900" : "bg-folha text-suave"} ${x.id === p.itemId ? "ring-2 ring-mata" : ""}`}>{x.rotulo}</Link>
             ))}
           </div>
-          <p className="text-xs text-suave"><span className="text-green-800">verde</span> = recorte feito · <span className="text-orange-800">laranja</span> = ainda tem alerta · cinza = sem alerta</p>
+          <p className="text-xs text-suave"><span className="text-acerto-texto">verde</span> = recorte feito · <span className="text-duvida-texto">laranja</span> = ainda tem alerta · cinza = sem alerta</p>
         </div>
 
         <div className="card space-y-2">
@@ -268,7 +268,7 @@ export default function EditorRecorte(p: Props) {
             <label className="text-xs text-suave">Tipo<select className="input mt-0.5" value={novoTipo} onChange={(e) => setNovoTipo(e.target.value as Draft["tipo"])}>{TIPOS.map((t) => <option key={t.v} value={t.v}>{t.nome}</option>)}</select></label>
           </div>
           <button className="btn w-full" disabled={criando || !novoNum} onClick={criar}>{criando ? "Criando…" : "Criar e abrir o editor"}</button>
-          {erroNovo && <p className="text-xs text-red-700" role="alert">{erroNovo}</p>}
+          {erroNovo && <p className="text-xs text-erro" role="alert">{erroNovo}</p>}
         </div>
 
         <div className="card space-y-2">
@@ -296,7 +296,7 @@ export default function EditorRecorte(p: Props) {
         {lido && (
           <div className="card space-y-2">
             <div className="font-bold">Texto extraído</div>
-            {lido.avisos.map((a, i) => <p key={i} className="text-xs text-orange-800" role="alert">{a}</p>)}
+            {lido.avisos.map((a, i) => <p key={i} className="text-xs text-duvida-texto" role="alert">{a}</p>)}
             <textarea className="input min-h-32 text-sm" value={textoLido} onChange={(e) => setTextoLido(e.target.value)} aria-label="Texto extraído (pode editar)" />
             {lido.opcoes && <ul className="space-y-0.5 text-xs text-suave">{lido.opcoes.map((o) => <li key={o.letra}><b>{o.letra}</b> {o.texto}</li>)}</ul>}
             <p className="text-xs text-suave">Confira com a página ao lado e corrija se precisar.{lido.opcoes ? " As 4 alternativas também serão gravadas." : ""}</p>
@@ -312,8 +312,8 @@ export default function EditorRecorte(p: Props) {
           {previa && /* eslint-disable-next-line @next/next/no-img-element */ <img src={previa} alt="Prévia do recorte" className="max-h-72 w-full rounded border border-linha object-contain" />}
           <button className="btn btn-primary w-full" disabled={!caixas.length || ocupado || p.bloqueada} onClick={() => salvar("questao")}>Salvar como recorte da questão</button>
           <button className="btn w-full" disabled={!caixas.length || ocupado || p.bloqueada} onClick={() => salvar("figura")}>Adicionar como figura da questão</button>
-          {p.bloqueada && <p className="text-xs text-red-700">Esta questão já foi importada para o site: não dá mais para editar no lote.</p>}
-          {msg && <p className={msg.tipo === "ok" ? "text-green-800" : "text-red-700"} role="status">{msg.texto}</p>}
+          {p.bloqueada && <p className="text-xs text-erro">Esta questão já foi importada para o site: não dá mais para editar no lote.</p>}
+          {msg && <p className={msg.tipo === "ok" ? "text-acerto-texto" : "text-erro"} role="status">{msg.texto}</p>}
           {salvo && <p className="text-xs text-suave">Salvo em <code>{salvo.arquivo}</code>. {p.proximoId ? "Pode seguir para a próxima questão." : ""}</p>}
         </div>
 
@@ -321,7 +321,7 @@ export default function EditorRecorte(p: Props) {
           <div className="card space-y-2">
             <div className="font-bold">Recortou errado?</div>
             <p className="text-xs text-suave">Esta questão foi criada por você, então dá para apagá-la de vez (ela e os recortes). Depois, crie de novo com o número certo.</p>
-            <button className="btn w-full !border-red-300 !text-red-800" disabled={ocupado} onClick={apagar}>Apagar esta questão</button>
+            <button className="btn w-full !border-erro !text-erro" disabled={ocupado} onClick={apagar}>Apagar esta questão</button>
           </div>
         )}
 

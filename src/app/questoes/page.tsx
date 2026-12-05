@@ -8,11 +8,16 @@ import AddToList from "@/components/AddToList";
 import QuestionSelector from "@/components/QuestionSelector";
 import { EnunciadoEmImagem, textoVazio, urlRecorte } from "@/components/RecorteDaQuestao";
 import Destacado from "@/components/Destacado";
-import { chipsDosFiltros } from "@/lib/filtros";
+import { chipsDosFiltros, temParametros } from "@/lib/filtros";
 import { termosDaBusca } from "@/lib/destaque";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
+
+/** A lista pura (/questoes) é indexada; qualquer filtro, busca, ordem ou página vira "não indexar" (milhares de combinações repetidas), sempre apontando para /questoes. */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return { alternates: { canonical: "/questoes" }, ...(temParametros(await searchParams) ? { robots: { index: false, follow: true } } : {}) };
+}
 
 export default async function Questoes({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
@@ -43,7 +48,7 @@ export default async function Questoes({ searchParams }: { searchParams: SP }) {
     return `?${u}`;
   };
   const sel = (name: string, label: string, opts: { v: string | number; l: string }[], cur?: string | number) => (
-    <label className="text-xs text-stone-500">{label}
+    <label className="text-xs text-suave">{label}
       <select name={name} defaultValue={cur ?? ""} className="input mt-0.5"><option value="">Todas</option>{opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
     </label>);
   const questionIds = res.items.map((q) => q.id);
@@ -64,19 +69,19 @@ export default async function Questoes({ searchParams }: { searchParams: SP }) {
         {sel("obra", "Obra obrigatória", works.map((w) => ({ v: w.id, l: `${w.title} (${w.author})` })), f.workId)}
         {sel("ano", "Ano", years.map((y) => ({ v: y, l: String(y) })), f.year)}
         {sel("dificuldade", "Dificuldade", [{ v: "facil", l: "Fácil" }, { v: "media", l: "Média" }, { v: "dificil", l: "Difícil" }], f.difficulty)}
-        <fieldset className="text-xs text-stone-500">Tipo de item
-          <div className="mt-1 flex gap-3 text-sm text-stone-900 dark:text-stone-100">
+        <fieldset className="text-xs text-suave">Tipo de item
+          <div className="mt-1 flex gap-3 text-sm text-grafite">
             {[["A", "A · C/E"], ["B", "B · Núm."], ["C", "C · Múlt."], ["D", "D · Disc."]].map(([v, l]) => (
               <label key={v} className="flex items-center gap-1"><input type="checkbox" name="tipo" value={v} defaultChecked={types.includes(v as "A")} />{l}</label>))}
           </div>
         </fieldset>
         {session && sel("situacao", "Situação", Object.entries(SITUACOES).map(([v, l]) => ({ v, l })), f.situacao)}
-        <label className="text-xs text-stone-500">Ordenar por
+        <label className="text-xs text-suave">Ordenar por
           <select name="ordem" defaultValue={f.order ?? (f.q ? "relevancia" : "recentes")} className="input mt-0.5">
             {Object.entries(ORDENS).filter(([v]) => v !== "relevancia" || f.q).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>
-        <label className="text-xs text-stone-500">Buscar<input name="q" defaultValue={f.q} maxLength={200} className="input mt-0.5" placeholder='palavra, "frase exata", -excluir' />
+        <label className="text-xs text-suave">Buscar<input name="q" defaultValue={f.q} maxLength={200} className="input mt-0.5" placeholder='palavra, "frase exata", -excluir' />
           <span className="mt-0.5 block text-[11px]">Ignora acentos. Aspas = frase exata; <code>-palavra</code> = sem essa palavra.</span></label>
         <div className="flex items-end gap-2"><button className="btn btn-primary">Filtrar</button><Link href="/questoes" className="btn">Limpar</Link></div>
       </form>
@@ -86,12 +91,12 @@ export default async function Questoes({ searchParams }: { searchParams: SP }) {
           {chips.map((c) => <Link key={c.rotulo} href={c.href} className="tag inline-flex items-center gap-1" title="Tirar este filtro">{c.rotulo} <span aria-hidden="true">×</span><span className="sr-only">(tirar este filtro)</span></Link>)}
           <Link href="/questoes" className="text-xs underline">limpar tudo</Link>
         </div>)}
-      <p className="text-sm text-stone-500" role="status">{res.total} {res.total === 1 ? "questão" : "questões"}{pages > 1 ? ` · página ${res.page} de ${pages}` : ""}</p>
+      <p className="text-sm text-suave" role="status">{res.total} {res.total === 1 ? "questão" : "questões"}{pages > 1 ? ` · página ${res.page} de ${pages}` : ""}</p>
       {res.total === 0 && (
         <div className="card space-y-2 text-sm">
           <p className="font-bold">Nenhuma questão com esses filtros.</p>
-          <p className="text-stone-500">{chips.length ? "Tire um filtro pelo × acima, ou " : ""}{f.q ? "tente menos palavras (a busca ignora acentos; use aspas só para frases exatas)." : "tente outros filtros."}</p>
-          {f.situacao && <p className="text-stone-500">O filtro “{SITUACOES[f.situacao]}” usa o que você já respondeu aqui.</p>}
+          <p className="text-suave">{chips.length ? "Tire um filtro pelo × acima, ou " : ""}{f.q ? "tente menos palavras (a busca ignora acentos; use aspas só para frases exatas)." : "tente outros filtros."}</p>
+          {f.situacao && <p className="text-suave">O filtro “{SITUACOES[f.situacao]}” usa o que você já respondeu aqui.</p>}
           <Link href="/questoes" className="btn inline-block">Ver todas as questões</Link>
         </div>)}
       {res.items.map((q) => session

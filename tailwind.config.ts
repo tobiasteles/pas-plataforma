@@ -14,6 +14,7 @@ export default {
         grafite: c("grafite"),      // texto principal
         suave: c("suave"),          // texto secundário
         linha: c("linha"),          // bordas e divisórias
+        controle: c("controle"),    // contorno de campos de texto (3:1 contra o papel)
         mata: { DEFAULT: c("mata"), escura: c("mata-escura"), tinta: c("mata-tinta") },
         azul: { DEFAULT: c("azul"), tinta: c("azul-tinta") },
         ipe: c("ipe"),              // amarelo-ipê: só detalhes e marcações, nunca texto

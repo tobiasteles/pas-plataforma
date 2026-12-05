@@ -18,6 +18,8 @@ export type QuestionFilters = {
   /** recentes (padrão sem busca), antigas, relevancia (padrão com busca) */
   order?: "recentes" | "antigas" | "relevancia";
   listId?: number;
+  /** só os itens de uma prova (tabela exams) */
+  examId?: number;
   page?: number;
   pageSize?: number;
   random?: boolean;
@@ -28,6 +30,7 @@ function where(f: QuestionFilters): SQL | undefined {
   if (f.stage) c.push(eq(s.questions.stage, f.stage));
   if (f.year) c.push(eq(s.questions.year, f.year));
   if (f.difficulty) c.push(eq(s.questions.difficulty, f.difficulty));
+  if (f.examId) c.push(eq(s.questions.examId, f.examId));
   if (f.itemType?.length) c.push(inArray(s.questions.itemType, f.itemType));
   const q = limparBusca(f.q);
   if (q) c.push(condicaoBusca(q));
@@ -107,6 +110,18 @@ export function hideKey(q: QuestionView): QuestionView {
 export const listSubjects = () => db.select().from(s.subjects).orderBy(asc(s.subjects.name));
 /** Anos que realmente têm questões (o filtro de Ano não precisa mais ser editado a cada prova nova). */
 export const listYears = async () => (await db.selectDistinct({ year: s.questions.year }).from(s.questions).orderBy(desc(s.questions.year))).map((r) => r.year);
+/** Provas que têm questões, com a contagem (para a página /provas e o sitemap). */
+export const listProvas = () =>
+  db.select({ id: s.exams.id, name: s.exams.name, year: s.exams.year, stage: s.exams.stage, total: sql<number>`count(${s.questions.id})::int` })
+    .from(s.exams).innerJoin(s.questions, eq(s.questions.examId, s.exams.id))
+    .groupBy(s.exams.id).orderBy(desc(s.exams.year), asc(s.exams.stage), asc(s.exams.name));
+
+/** Quantas questões de cada disciplina tem uma prova. */
+export const disciplinasDaProva = (examId: number) =>
+  db.select({ nome: s.subjects.name, slug: s.subjects.slug, n: sql<number>`count(*)::int` })
+    .from(s.questions).innerJoin(s.questionSubjects, eq(s.questionSubjects.questionId, s.questions.id)).innerJoin(s.subjects, eq(s.subjects.id, s.questionSubjects.subjectId))
+    .where(eq(s.questions.examId, examId)).groupBy(s.subjects.id).orderBy(desc(sql`count(*)`), asc(s.subjects.name));
+
 export const listWorks = () => db.select().from(s.works).orderBy(asc(s.works.stage), asc(s.works.type), asc(s.works.title));
 
 export async function userStats(userId: string) {

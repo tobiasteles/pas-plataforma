@@ -81,7 +81,7 @@ export default function LoteItem(p: Props) {
         </span>
         {prov && <span className="ml-auto text-xs text-suave">{prov.pdf}, pág. {prov.pagina}</span>}
       </div>
-      {(d.motivos_revisao ?? []).length > 0 && <ul className="list-disc pl-5 text-xs text-orange-800">{d.motivos_revisao!.map((m, i) => <li key={i}>{m}</li>)}</ul>}
+      {(d.motivos_revisao ?? []).length > 0 && <ul className="list-disc pl-5 text-xs text-duvida-texto">{d.motivos_revisao!.map((m, i) => <li key={i}>{m}</li>)}</ul>}
 
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="space-y-2">
@@ -103,7 +103,7 @@ export default function LoteItem(p: Props) {
         {bloqueada ? <button className="btn" disabled title="Já importada para o site">Editor de recorte</button> : <Link className="btn" href={`/admin/lotes/${p.loteId}/recorte/${p.itemId}`}>Editor de recorte</Link>}
         {p.edited && <button className="btn" disabled={pend} onClick={() => run(() => desfazerItem(p.itemId))}>Desfazer edições</button>}
         {d.origem_extracao === "manual" && !bloqueada && (
-          <button className="btn !border-red-300 !text-red-800" disabled={pend} title="Só para questões criadas à mão"
+          <button className="btn !border-erro !text-erro" disabled={pend} title="Só para questões criadas à mão"
             onClick={() => { if (window.confirm(`Apagar de vez o item ${d.lingua ?? ""}${d.numero}? Remove a questão do lote e os recortes dela.`)) run(async () => { const r = await apagarItemManual(p.itemId); return "error" in r ? { error: r.error } : { ok: "Apagada." }; }); }}>Apagar questão</button>
         )}
         {msg && <span className="text-sm text-suave">{msg}</span>}

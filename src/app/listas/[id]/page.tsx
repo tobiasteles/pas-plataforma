@@ -23,7 +23,7 @@ export default async function Lista({ params }: { params: Promise<{ id: string }
         </form>
         <form action={excluirLista.bind(null, l.id)}><button className="btn">Excluir lista</button></form>
       </div>
-      {!items.length && <p className="text-stone-500">Lista vazia. Adicione questões em “Questões”.</p>}
+      {!items.length && <p className="text-suave">Lista vazia. Adicione questões em “Questões”.</p>}
       {items.map((q) => <QuestionCard key={q.id} q={hideKey(q)} mode="treino"
         actions={<form action={removerDaLista.bind(null, l.id, q.id)}><button className="btn">Remover</button></form>} />)}
     </>

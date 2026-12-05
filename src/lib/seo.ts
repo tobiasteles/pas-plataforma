@@ -13,9 +13,8 @@ export const metadataHome: Metadata = {
     type: "website", locale: "pt_BR", siteName: NOME, url: "/",
     title: "Questões do PAS e da UnB com resolução e escore",
     description: "Filtre por etapa, matéria e obra, faça simulados no modelo Cebraspe e veja seu escore.",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Triênio: questões do PAS/UnB" }],
   },
-  twitter: { card: "summary_large_image", title: "Questões do PAS e da UnB com resolução e escore", description: "Simulados no modelo Cebraspe, filtro por obra e escore.", images: ["/og.png"] },
+  twitter: { card: "summary_large_image", title: "Questões do PAS e da UnB com resolução e escore", description: "Simulados no modelo Cebraspe, filtro por obra e escore." },
 };
 
 type ItemSeo = { id: string; examLabel: string; number: number; text: string; subject?: string; language?: string | null; stage?: string; year?: number };
@@ -33,7 +32,7 @@ export function metadataItem(i: ItemSeo): Metadata {
   const url = `/questao/${i.id}`;
   return {
     title, description, alternates: { canonical: url },
-    openGraph: { type: "article", locale: "pt_BR", siteName: NOME, url, title, description, images: [{ url: "/og.png", width: 1200, height: 630, alt: "Triênio, questões do PAS/UnB" }] },
+    openGraph: { type: "article", locale: "pt_BR", siteName: NOME, url, title, description },
     twitter: { card: "summary_large_image", title, description },
   };
 }
@@ -78,3 +77,65 @@ export const jsonLdHome = [
 /** Como colocar no <head> de uma página (Server Component):
  *   <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdItem(x)).replace(/</g, "\\u003c") }} />
  */
+
+// ---------------------------------------------------------------- provas e obras
+/** Lista de provas (/provas). */
+export const metadataProvas: Metadata = {
+  title: "Provas anteriores do PAS/UnB: PAS 1, 2 e 3 por ano",
+  description: "Todas as provas do PAS/UnB já importadas, de cada etapa e ano, com as questões organizadas por disciplina e tipo de item.",
+  alternates: { canonical: "/provas" },
+};
+
+type ProvaSeo = { slug: string; nome: string; total: number; disciplinas?: string[] };
+
+/** Página de uma prova: nome + o que ela tem (para a pessoa saber o que vai achar antes de clicar). */
+export function metadataProva(p: ProvaSeo): Metadata {
+  const title = `${p.nome}: ${p.total} questões para resolver`;
+  const mat = p.disciplinas?.length ? ` Disciplinas: ${p.disciplinas.slice(0, 6).join(", ")}.` : "";
+  const description = limpa(`Resolva os ${p.total} itens da prova ${p.nome} do PAS/UnB, um a um, com o gabarito conferido depois que você responde.${mat}`, 160);
+  const url = `/provas/${p.slug}`;
+  return { title, description, alternates: { canonical: url }, openGraph: { type: "website", locale: "pt_BR", siteName: NOME, url, title, description }, twitter: { card: "summary_large_image", title, description } };
+}
+
+export function jsonLdProva(p: ProvaSeo & { itens: { id: string; number: number }[] }) {
+  const url = `${SITE}/provas/${p.slug}`;
+  return [
+    {
+      "@context": "https://schema.org", "@type": "CollectionPage", name: p.nome, url, inLanguage: "pt-BR", isAccessibleForFree: true,
+      about: { "@type": "Thing", name: "PAS/UnB" },
+      mainEntity: { "@type": "ItemList", numberOfItems: p.total, itemListElement: p.itens.map((i, k) => ({ "@type": "ListItem", position: k + 1, name: `Item ${i.number}`, url: `${SITE}/questao/${i.id}` })) },
+    },
+    {
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: SITE },
+        { "@type": "ListItem", position: 2, name: "Provas", item: `${SITE}/provas` },
+        { "@type": "ListItem", position: 3, name: p.nome, item: url },
+      ],
+    },
+  ];
+}
+
+type ObraSeo = { id: number; title: string; author: string; summary?: string | null; total: number };
+
+export function metadataObra(o: ObraSeo): Metadata {
+  const title = `${o.title}, ${o.author}: questões do PAS/UnB`;
+  const description = limpa(`${o.total} questões do PAS/UnB que cobraram "${o.title}", de ${o.author}.${o.summary ? ` ${o.summary}` : ""}`, 160);
+  const url = `/obras/${o.id}`;
+  return { title, description, alternates: { canonical: url }, openGraph: { type: "website", locale: "pt_BR", siteName: NOME, url, title, description }, twitter: { card: "summary_large_image", title, description } };
+}
+
+export function jsonLdObra(o: ObraSeo) {
+  const url = `${SITE}/obras/${o.id}`;
+  return [
+    { "@context": "https://schema.org", "@type": "CreativeWork", name: o.title, author: { "@type": "Person", name: o.author }, description: o.summary ? limpa(o.summary, 300) : undefined, inLanguage: "pt-BR", url },
+    {
+      "@context": "https://schema.org", "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Início", item: SITE },
+        { "@type": "ListItem", position: 2, name: "Obras", item: `${SITE}/obras` },
+        { "@type": "ListItem", position: 3, name: o.title, item: url },
+      ],
+    },
+  ];
+}

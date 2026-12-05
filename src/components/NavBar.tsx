@@ -6,7 +6,7 @@ import { LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import { sair } from "@/actions/auth";
 
 type Usuario = { name: string; role: "student" | "admin" } | null;
-const PUBLICOS = [{ href: "/questoes", rotulo: "Questões" }, { href: "/obras", rotulo: "Obras" }];
+const PUBLICOS = [{ href: "/questoes", rotulo: "Questões" }, { href: "/provas", rotulo: "Provas" }, { href: "/obras", rotulo: "Obras" }];
 const PRIVADOS = [{ href: "/simulados", rotulo: "Simulados" }, { href: "/listas", rotulo: "Listas" }, { href: "/desempenho", rotulo: "Desempenho" }, { href: "/cursos", rotulo: "Cursos" }];
 
 const cx = (...c: (string | false)[]) => c.filter(Boolean).join(" ");

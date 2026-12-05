@@ -12,8 +12,8 @@ export default async function Listas() {
     <>
       <h1 className="text-2xl font-bold">Minhas listas de exercícios</h1>
       <form action={criarLista} className="flex gap-2"><input name="name" className="input" placeholder="Nome da lista (ex.: Mecânica — revisão)" required /><button className="btn btn-primary">Criar</button></form>
-      {rows.map((l) => <Link key={l.id} href={`/listas/${l.id}`} className="card block hover:border-blue-600">{l.name} <span className="tag ml-2">{l.n} questões</span></Link>)}
-      {!rows.length && <p className="text-stone-500">Crie uma lista e adicione questões pelo botão “+ lista” na página de questões.</p>}
+      {rows.map((l) => <Link key={l.id} href={`/listas/${l.id}`} className="card block hover:border-azul">{l.name} <span className="tag ml-2">{l.n} questões</span></Link>)}
+      {!rows.length && <p className="text-suave">Crie uma lista e adicione questões pelo botão “+ lista” na página de questões.</p>}
     </>
   );
 }

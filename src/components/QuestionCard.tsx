@@ -52,12 +52,12 @@ export default function QuestionCard({ q, mode, value, onChange, actions, showCo
         <span className="tag">Item {q.number}{q.language ? ` · ${q.language}` : ""}</span>
         <span className="tag">{TIPOS[q.itemType]}</span>
         {q.subjects.map((s) => <span key={s.slug} className="tag">{s.name}</span>)}
-        {q.works.map((w) => <a key={w.id} href={`/obras/${w.id}`} className="tag text-blue-600 hover:underline">♪ {w.title}</a>)}
+        {q.works.map((w) => <a key={w.id} href={`/obras/${w.id}`} className="tag text-azul hover:underline">♪ {w.title}</a>)}
         {q.needsReview && <span className="tag bg-amber-100 text-amber-800" title="a extração pode ter errado aqui">revisar</span>}
       </div>
 
       {showContext && (q.contextText || q.contextImages.length > 0) && (
-        <div className="whitespace-pre-line border-l-2 border-stone-300 pl-3 text-sm text-stone-600 dark:border-stone-700 dark:text-stone-400">
+        <div className="whitespace-pre-line border-l-2 border-linha pl-3 text-sm text-suave">
           {q.contextText}
           {q.contextImages.map((src) => <img key={src} src={`/${src}`} alt="figura da prova" className="my-2 max-w-full rounded border bg-white" loading="lazy" />)}
         </div>
@@ -76,7 +76,7 @@ export default function QuestionCard({ q, mode, value, onChange, actions, showCo
             <button key={v} disabled={locked} onClick={() => set({ answer: cur.answer === v ? null : v })}
               className={`btn ${cur.answer === v ? "btn-primary" : ""}`}>{v === "C" ? "Certo" : "Errado"}</button>
           ))}
-          <span className="self-center text-xs text-stone-500">{cur.answer ? "" : "em branco = 0 ponto"}</span>
+          <span className="self-center text-xs text-suave">{cur.answer ? "" : "em branco = 0 ponto"}</span>
         </div>
       )}
       {q.itemType === "B" && (
@@ -88,8 +88,8 @@ export default function QuestionCard({ q, mode, value, onChange, actions, showCo
           {q.options?.map((o) => (
             <li key={o.letter}>
               <button disabled={locked} onClick={() => set({ answer: cur.answer === o.letter ? null : o.letter })}
-                className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${cur.answer === o.letter ? "border-blue-600 bg-blue-50 dark:bg-blue-950" : "border-stone-300 dark:border-stone-700"}
-                ${fb?.correctAnswer === o.letter ? "!border-green-600 !bg-green-50 dark:!bg-green-950" : ""}`}>
+                className={`w-full rounded-lg border px-3 py-2 text-left text-sm ${cur.answer === o.letter ? "border-azul bg-azul-tinta" : "border-controle"}
+                ${fb?.correctAnswer === o.letter ? "!border-acerto !bg-acerto-fundo" : ""}`}>
                 <b className="mr-2">{o.letter}</b>{o.text}
               </button>
             </li>
@@ -113,14 +113,14 @@ export default function QuestionCard({ q, mode, value, onChange, actions, showCo
       </div>
 
       {fb && (
-        <div className={`rounded-lg border p-3 text-sm ${fb.isCorrect === true ? "border-green-600" : fb.isCorrect === false ? "border-red-600" : "border-stone-400"}`}>
+        <div className={`rounded-lg border p-3 text-sm ${fb.isCorrect === true ? "border-acerto" : fb.isCorrect === false ? "border-erro" : "border-linha"}`}>
           <p className="font-medium">
             {fb.isCorrect === true && `✓ Correto (${fb.delta > 0 ? "+" : ""}${fb.delta})`}
             {fb.isCorrect === false && `✗ Errado (${fb.delta})`}
             {fb.isCorrect === null && "Resposta registrada."}
             {fb.correctAnswer ? ` Gabarito: ${fb.correctAnswer}` : " Esta questão ainda não tem gabarito."}
           </p>
-          {fb.explanation && <p className="mt-1 whitespace-pre-line text-stone-600 dark:text-stone-400">{fb.explanation}</p>}
+          {fb.explanation && <p className="mt-1 whitespace-pre-line text-suave">{fb.explanation}</p>}
         </div>
       )}
     </article>

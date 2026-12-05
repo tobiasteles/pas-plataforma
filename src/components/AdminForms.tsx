@@ -11,10 +11,10 @@ function Msg({ s }: { s: ImportState }) {
   return (
     <>
       {s?.ok && (
-        <p className="whitespace-pre-line text-sm text-green-600">{s.ok}</p>
+        <p className="whitespace-pre-line text-sm text-acerto-texto">{s.ok}</p>
       )}
       {s?.error && (
-        <p className="whitespace-pre-line text-sm text-red-600">{s.error}</p>
+        <p className="whitespace-pre-line text-sm text-erro">{s.error}</p>
       )}
     </>
   );
@@ -25,7 +25,7 @@ export function ImportJson() {
   return (
     <form action={run} className="card space-y-2">
       <h2 className="font-semibold">Importar questoes.json</h2>
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-suave">
         Arquivo gerado pelo extrator Python. Pode reenviar o JSON inteiro sempre
         que atualizar: questões existentes são atualizadas (gabarito/resolução
         já preenchidos aqui são preservados). Copie a pasta{" "}
@@ -49,7 +49,7 @@ export function ImportGabaritos() {
   return (
     <form action={run} className="card space-y-2">
       <h2 className="font-semibold">Importar gabaritos (CSV)</h2>
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-suave">
         Cole com cabeçalho <code>id,gabarito</code>. Ex.:{" "}
         <code>PAS1-Edital-2025-q11,C</code>
       </p>
@@ -73,7 +73,7 @@ export function UploadProvas() {
   return (
     <form action={run} className="card space-y-3">
       <h2 className="font-semibold">Enviar prova em PDF</h2>
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-suave">
         Selecione um ou mais PDFs. Nome, ano e etapa são opcionais: se ficarem
         em branco, o sistema tenta ler do próprio PDF. Para a mesma prova em
         vários PDFs (ex.: parte 1 e parte 2), use o mesmo nome. Reenviar uma
@@ -92,9 +92,9 @@ export function UploadProvas() {
       {nomes.map((n, i) => (
         <div
           key={n + i}
-          className="grid gap-2 rounded-lg border border-stone-200 p-2 dark:border-stone-800 sm:grid-cols-[1fr_6rem_8rem]"
+          className="grid gap-2 rounded-lg border border-linha p-2 sm:grid-cols-[1fr_6rem_8rem]"
         >
-          <p className="truncate text-xs text-stone-500 sm:col-span-3">{n}</p>
+          <p className="truncate text-xs text-suave sm:col-span-3">{n}</p>
           <input
             name={`nome_${i}`}
             className="input"

@@ -56,8 +56,8 @@ export default async function LotePage({ params, searchParams }: { params: Promi
         <h1 className="text-2xl font-bold">{b.examLabel}</h1><span className="text-suave">{b.label}</span>
         <Link href="/admin/lotes" className="text-sm text-suave underline">todos os lotes</Link>
       </div>
-      {sp.msg && <p className="card text-sm text-green-800">{sp.msg}</p>}
-      {sp.erro && <p className="card text-sm text-red-700">{sp.erro}</p>}
+      {sp.msg && <p className="card text-sm text-acerto-texto">{sp.msg}</p>}
+      {sp.erro && <p className="card text-sm text-erro">{sp.erro}</p>}
 
       <section className="card space-y-2 text-sm">
         <h2 className="font-bold">Relatório de qualidade</h2>
@@ -72,8 +72,8 @@ export default async function LotePage({ params, searchParams }: { params: Promi
         {grel ? (
           <div className="mt-3 space-y-3">
             <p>Respostas casadas: {grel.com_gabarito} de {grel.questoes} ({grel.pct_com_gabarito}% das esperadas) · discursivas {grel.discursivas} · anuladas {grel.anuladas} · tipos corrigidos pelo gabarito: {grel.tipos_corrigidos_pelo_gabarito.length}</p>
-            {grel.avisos.length > 0 && <p className="text-orange-800">Avisos: {grel.avisos.join("; ")}</p>}
-            {grel.conflitos.length > 0 && <ul className="list-disc pl-5 text-red-700">{grel.conflitos.map((c) => <li key={c.id}>{c.id}: {c.problema}</li>)}</ul>}
+            {grel.avisos.length > 0 && <p className="text-duvida-texto">Avisos: {grel.avisos.join("; ")}</p>}
+            {grel.conflitos.length > 0 && <ul className="list-disc pl-5 text-erro">{grel.conflitos.map((c) => <li key={c.id}>{c.id}: {c.problema}</li>)}</ul>}
             <div className="max-h-72 overflow-auto rounded border border-linha">
               <table className="w-full text-xs"><thead className="sticky top-0 bg-white"><tr><th className="p-1 text-left">Item</th><th>Tipo</th><th>Resposta</th><th>Situação</th></tr></thead>
                 <tbody>{todos.map(({ d }) => (
@@ -119,7 +119,7 @@ export default async function LotePage({ params, searchParams }: { params: Promi
           <label className="flex items-center gap-2"><input type="checkbox" name="recortes" /> Guardar o recorte original de TODAS as questões (todas ganham o botão “Ver na prova original” no site; por padrão só as marcadas para revisar ou com recorte manual).</label>
           <button className="btn btn-primary" disabled={cont.aprovada === 0}>Importar aprovadas ({cont.aprovada})</button>
         </form>
-        <form action={descartarLote}><input type="hidden" name="id" value={loteId} /><button className="btn text-red-700">Descartar este lote inteiro</button></form>
+        <form action={descartarLote}><input type="hidden" name="id" value={loteId} /><button className="btn text-erro">Descartar este lote inteiro</button></form>
       </section>
     </div>
   );

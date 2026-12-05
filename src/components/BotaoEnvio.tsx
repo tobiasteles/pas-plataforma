@@ -16,5 +16,5 @@ export function BotaoEnvio({ children, formAction, confirmar, className = "btn",
 
 export function AvisoTrabalhando() {
   const { pending } = useFormStatus();
-  return pending ? <p className="text-sm font-bold text-orange-800" role="status">Trabalhando… isso pode levar alguns minutos. Não feche esta página.</p> : null;
+  return pending ? <p className="text-sm font-bold text-duvida-texto" role="status">Trabalhando… isso pode levar alguns minutos. Não feche esta página.</p> : null;
 }

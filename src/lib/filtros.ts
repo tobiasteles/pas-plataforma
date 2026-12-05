@@ -33,3 +33,8 @@ export function chipsDosFiltros(sp: SP, rotulos: Rotulos): Chip[] {
   }
   return out;
 }
+
+/** A tela veio com algum parâmetro (filtro, busca, ordem, página)? Se sim, ela não deve ser indexada: seriam milhares de páginas repetidas. */
+export function temParametros(sp: SP): boolean {
+  return Object.values(sp).some((v) => lista(v).length > 0);
+}

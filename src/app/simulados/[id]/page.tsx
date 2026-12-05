@@ -28,8 +28,8 @@ export default async function Simulado({ params }: { params: Promise<{ id: strin
           <div key={q.id} className="card space-y-1 text-sm">
             <p className="whitespace-pre-line"><b>{q.number}.</b> {q.text}</p>
             <p>Sua resposta: <b>{a?.answer ?? "em branco"}</b> · Gabarito: <b>{q.correctAnswer ?? "—"}</b> ·{" "}
-              {a?.isCorrect === true ? <span className="text-green-600">acertou (+{a.scoreDelta})</span> : a?.isCorrect === false ? <span className="text-red-600">errou ({a.scoreDelta})</span> : "sem pontuação"}</p>
-            {q.explanation && <p className="whitespace-pre-line text-stone-500">{q.explanation}</p>}
+              {a?.isCorrect === true ? <span className="text-acerto-texto">acertou (+{a.scoreDelta})</span> : a?.isCorrect === false ? <span className="text-erro">errou ({a.scoreDelta})</span> : "sem pontuação"}</p>
+            {q.explanation && <p className="whitespace-pre-line text-suave">{q.explanation}</p>}
           </div>);
       })}
     </>

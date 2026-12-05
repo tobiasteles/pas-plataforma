@@ -15,7 +15,7 @@ function Faxina({ titulo, texto, acao, rotulo, confirmar, vazio }: { titulo: str
       <div className="font-bold">{titulo}</div>
       <div className="text-suave">{texto}</div>
       <div className="flex flex-wrap items-center gap-3">
-        <BotaoEnvio className="btn !border-red-300 !text-red-800" disabled={vazio} confirmar={confirmar}>{rotulo}</BotaoEnvio>
+        <BotaoEnvio className="btn !border-erro !text-erro" disabled={vazio} confirmar={confirmar}>{rotulo}</BotaoEnvio>
         <AvisoTrabalhando />
       </div>
     </form>
@@ -34,9 +34,9 @@ export default async function Manutencao({ searchParams }: { searchParams: Promi
         <h1 className="text-2xl font-bold">Manutenção</h1>
         <Link href="/admin" className="text-sm text-suave underline">voltar ao admin</Link>
       </div>
-      {sp.msg && <p className="card text-sm text-green-800">{sp.msg}</p>}
-      {sp.erro && <p className="card text-sm text-red-700">{sp.erro}</p>}
-      {falha && <p className="card text-sm text-red-700">{falha}</p>}
+      {sp.msg && <p className="card text-sm text-acerto-texto">{sp.msg}</p>}
+      {sp.erro && <p className="card text-sm text-erro">{sp.erro}</p>}
+      {falha && <p className="card text-sm text-erro">{falha}</p>}
 
       <form className="card flex flex-wrap items-center gap-3 text-sm">
         <input type="hidden" name="analisar" value="1" />
@@ -55,11 +55,11 @@ export default async function Manutencao({ searchParams }: { searchParams: Promi
 
           <div className="card space-y-2 text-sm">
             <div className="font-bold">Figuras quebradas</div>
-            {d.quebradas === null && <p className="text-orange-800">Não deu para conferir: {d.r2Erro}</p>}
-            {d.quebradas?.length === 0 && <p className="text-green-800">Nenhuma. Toda figura usada por uma questão existe.</p>}
+            {d.quebradas === null && <p className="text-duvida-texto">Não deu para conferir: {d.r2Erro}</p>}
+            {d.quebradas?.length === 0 && <p className="text-acerto-texto">Nenhuma. Toda figura usada por uma questão existe.</p>}
             {d.quebradas && d.quebradas.length > 0 && (
               <>
-                <p className="text-red-700">{d.quebradas.length} figura(s) são usadas por questões, mas o arquivo não existe (nem no R2 nem no Postgres). A questão aparece com a figura quebrada. Reimporte a prova com “Atualizar também as questões que já existem”.</p>
+                <p className="text-erro">{d.quebradas.length} figura(s) são usadas por questões, mas o arquivo não existe (nem no R2 nem no Postgres). A questão aparece com a figura quebrada. Reimporte a prova com “Atualizar também as questões que já existem”.</p>
                 <ul className="max-h-60 space-y-0.5 overflow-auto text-xs">
                   {d.quebradas.slice(0, 30).map((q) => <li key={q.nome}><code>{q.nome}</code> <span className="text-suave">← {q.onde.slice(0, 3).join(", ")}{q.onde.length > 3 ? ` e mais ${q.onde.length - 3}` : ""}</span></li>)}
                 </ul>
@@ -68,9 +68,9 @@ export default async function Manutencao({ searchParams }: { searchParams: Promi
             )}
           </div>
 
-          {d.suspeito && <p className="card text-sm text-red-700">Nenhuma questão aparece usando imagens, mas há imagens guardadas. Isso parece um erro de leitura, então a faxina de imagens está bloqueada.</p>}
+          {d.suspeito && <p className="card text-sm text-erro">Nenhuma questão aparece usando imagens, mas há imagens guardadas. Isso parece um erro de leitura, então a faxina de imagens está bloqueada.</p>}
           <Faxina titulo="Imagens que ninguém usa" vazio={d.suspeito || (d.orfasR2.length + d.orfasPg.length === 0)}
-            texto={<>R2: <b>{d.orfasR2.length}</b> ({formatarBytes(soma(d.orfasR2))}) · Postgres: <b>{d.orfasPg.length}</b> ({formatarBytes(soma(d.orfasPg))}). Sobras de questões apagadas ou de importações refeitas. Só entram as com mais de {CARENCIA_DIAS} dias.{d.r2Erro ? <span className="text-orange-800"> O R2 não respondeu: {d.r2Erro}</span> : null}</>}
+            texto={<>R2: <b>{d.orfasR2.length}</b> ({formatarBytes(soma(d.orfasR2))}) · Postgres: <b>{d.orfasPg.length}</b> ({formatarBytes(soma(d.orfasPg))}). Sobras de questões apagadas ou de importações refeitas. Só entram as com mais de {CARENCIA_DIAS} dias.{d.r2Erro ? <span className="text-duvida-texto"> O R2 não respondeu: {d.r2Erro}</span> : null}</>}
             acao={apagarImagensOrfas} rotulo="Apagar imagens sem uso" confirmar={`Apagar ${d.orfasR2.length + d.orfasPg.length} imagem(ns) que nenhuma questão usa? Não dá para desfazer.`} />
 
           <Faxina titulo="Textos-base sem questão" vazio={d.contextosOrfaos === 0}

@@ -14,7 +14,7 @@ export default async function Desempenho() {
       <h1 className="text-2xl font-bold">Desempenho</h1>
       <div className="grid gap-3 sm:grid-cols-4">
         {[["Respondidas", st.answered], ["Corrigidas", st.graded], ["Acertos", st.correct], ["Tempo (min)", Math.round(st.timeSec / 60)]].map(([k, v]) => (
-          <div key={k} className="card"><p className="text-xs text-stone-500">{k}</p><p className="text-2xl font-bold">{v}</p></div>))}
+          <div key={k} className="card"><p className="text-xs text-suave">{k}</p><p className="text-2xl font-bold">{v}</p></div>))}
       </div>
       {media !== null && <p className="text-sm">Média dos últimos {feitos.length} simulados: <b>{media.toFixed(1)}%</b> do escore máximo. <a className="underline" href="/cursos">Ver cursos ao seu alcance →</a></p>}
       {feitos[0]?.result && <><h2 className="font-semibold">Último simulado</h2><ScorePanel r={feitos[0].result} /></>}

@@ -40,7 +40,7 @@ export default function QuestionSelector({ lists, questionIds }: Props) {
 
   if (!lists.length) {
     return (
-      <div className="card p-3 text-center text-sm text-stone-500">
+      <div className="card p-3 text-center text-sm text-suave">
         <a href="/listas" className="underline">
           Crie uma lista
         </a>{" "}
@@ -64,7 +64,7 @@ export default function QuestionSelector({ lists, questionIds }: Props) {
                   selectedIds.size > 0 && selectedIds.size < questionIds.length;
             }}
             onChange={toggleAll}
-            className="w-4 h-4 rounded border-stone-300"
+            className="w-4 h-4 rounded border-controle"
           />
           <span className="font-medium">
             {selectedIds.size === questionIds.length && questionIds.length > 0
@@ -73,7 +73,7 @@ export default function QuestionSelector({ lists, questionIds }: Props) {
           </span>
         </label>
 
-        <span className="text-stone-500 ml-auto">
+        <span className="text-suave ml-auto">
           {selectedIds.size} selecionada{selectedIds.size !== 1 ? "s" : ""}
         </span>
       </div>
@@ -104,7 +104,7 @@ export default function QuestionSelector({ lists, questionIds }: Props) {
         </button>
 
         {done && (
-          <span className="text-sm text-green-600 animate-pulse">
+          <span className="text-sm text-acerto-texto animate-pulse">
             {selectedIds.size} questão{selectedIds.size !== 1 ? "ões" : ""}{" "}
             adicionada{selectedIds.size !== 1 ? "s" : ""}!
           </span>

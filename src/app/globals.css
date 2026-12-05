@@ -9,6 +9,7 @@
   --grafite: 24 35 31;    /* #18231F */
   --suave: 82 97 89;      /* #526159 */
   --linha: 203 216 208;   /* #CBD8D0 */
+  --controle: 112 130 120; /* contorno de campos de texto: 3:1 contra o papel (WCAG 1.4.11) */
   --mata: 20 96 74;       /* #14604A */
   --mata-escura: 15 76 59;
   --mata-tinta: 220 236 228;
@@ -31,6 +32,7 @@
     --grafite: 228 238 232;
     --suave: 157 176 166;
     --linha: 42 58 51;
+    --controle: 110 134 122;
     --mata: 92 196 160;    /* #5CC4A0 */
     --mata-escura: 124 214 182;
     --mata-tinta: 26 52 43;
@@ -60,6 +62,18 @@
   .card { @apply rounded-xl border border-linha bg-papel p-4 shadow-papel; }
   .btn { @apply inline-flex items-center justify-center rounded-lg border border-linha bg-papel px-3 py-1.5 text-sm font-bold text-grafite transition-colors hover:border-mata/50 hover:bg-mata-tinta disabled:opacity-50; }
   .btn-primary { @apply border-mata bg-mata text-papel hover:border-mata-escura hover:bg-mata-escura active:translate-y-px; }
-  .input { @apply w-full rounded-lg border border-linha bg-papel px-3 py-1.5 text-sm text-grafite placeholder:text-suave/70; }
+  .input { @apply w-full rounded-lg border border-controle bg-papel px-3 py-1.5 text-sm text-grafite placeholder:text-suave; }
   .tag { @apply rounded-md bg-mata-tinta px-2 py-0.5 text-xs font-bold text-mata; }
+}
+
+/* Acessibilidade e celular (6c) */
+/* Quem pede "reduzir movimento" no sistema não vê transições nem animações. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+/* Toque (celular/tablet): alvos de pelo menos 44 px e campos com 16 px (abaixo disso o iPhone dá zoom sozinho ao tocar no campo). */
+@media (pointer: coarse) {
+  .btn, .input, select.input { min-height: 2.75rem; }
+  .input, select, textarea, input:not([type="checkbox"]):not([type="radio"]) { font-size: 1rem; }
+  a.tag, button.tag { display: inline-flex; min-height: 2.75rem; align-items: center; }
 }
