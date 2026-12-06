@@ -7,7 +7,7 @@ import { sair } from "@/actions/auth";
 
 type Usuario = { name: string; role: "student" | "admin" } | null;
 const PUBLICOS = [{ href: "/questoes", rotulo: "Questões" }, { href: "/provas", rotulo: "Provas" }, { href: "/obras", rotulo: "Obras" }];
-const PRIVADOS = [{ href: "/simulados", rotulo: "Simulados" }, { href: "/listas", rotulo: "Listas" }, { href: "/desempenho", rotulo: "Desempenho" }, { href: "/cursos", rotulo: "Cursos" }];
+const PRIVADOS = [{ href: "/simulados", rotulo: "Simulados" }, { href: "/listas", rotulo: "Listas" }, { href: "/revisao", rotulo: "Revisão" }, { href: "/desempenho", rotulo: "Desempenho" }, { href: "/cursos", rotulo: "Cursos" }];
 
 const cx = (...c: (string | false)[]) => c.filter(Boolean).join(" ");
 const iniciais = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");

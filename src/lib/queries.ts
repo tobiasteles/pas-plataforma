@@ -13,13 +13,15 @@ export type QuestionFilters = {
   difficulty?: "facil" | "media" | "dificil";
   q?: string;
   /** Só vale com userId: filtra pelo que o aluno já fez. "erradas" = errou e ainda não acertou depois. */
-  situacao?: "nao-resolvidas" | "erradas" | "certas";
+  situacao?: "nao-resolvidas" | "erradas" | "certas" | "revisar";
   userId?: string;
   /** recentes (padrão sem busca), antigas, relevancia (padrão com busca) */
   order?: "recentes" | "antigas" | "relevancia";
   listId?: number;
   /** só os itens de uma prova (tabela exams) */
   examId?: number;
+  /** só estes ids (ex.: as questões vencidas do caderno de erros); lista vazia = nenhuma */
+  ids?: string[];
   page?: number;
   pageSize?: number;
   random?: boolean;
@@ -31,6 +33,7 @@ function where(f: QuestionFilters): SQL | undefined {
   if (f.year) c.push(eq(s.questions.year, f.year));
   if (f.difficulty) c.push(eq(s.questions.difficulty, f.difficulty));
   if (f.examId) c.push(eq(s.questions.examId, f.examId));
+  if (f.ids) c.push(f.ids.length ? inArray(s.questions.id, f.ids) : sql`false`);
   if (f.itemType?.length) c.push(inArray(s.questions.itemType, f.itemType));
   const q = limparBusca(f.q);
   if (q) c.push(condicaoBusca(q));
@@ -110,6 +113,11 @@ export function hideKey(q: QuestionView): QuestionView {
 export const listSubjects = () => db.select().from(s.subjects).orderBy(asc(s.subjects.name));
 /** Anos que realmente têm questões (o filtro de Ano não precisa mais ser editado a cada prova nova). */
 export const listYears = async () => (await db.selectDistinct({ year: s.questions.year }).from(s.questions).orderBy(desc(s.questions.year))).map((r) => r.year);
+/** Todas as respostas do aluno, da mais antiga para a mais nova (base do caderno de erros). */
+export const respostasDoAluno = (userId: string) =>
+  db.select({ questionId: s.userAnswers.questionId, isCorrect: s.userAnswers.isCorrect, status: s.userAnswers.status, createdAt: s.userAnswers.createdAt })
+    .from(s.userAnswers).where(eq(s.userAnswers.userId, userId)).orderBy(asc(s.userAnswers.createdAt));
+
 /** Provas que têm questões, com a contagem (para a página /provas e o sitemap). */
 export const listProvas = () =>
   db.select({ id: s.exams.id, name: s.exams.name, year: s.exams.year, stage: s.exams.stage, total: sql<number>`count(${s.questions.id})::int` })

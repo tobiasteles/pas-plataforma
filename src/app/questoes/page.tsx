@@ -2,7 +2,7 @@ import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { getSession } from "@/lib/auth";
-import { listSubjects, listWorks, listYears, searchQuestions, type QuestionFilters, type QuestionView } from "@/lib/queries";
+import { listSubjects, listWorks, listYears, respostasDoAluno, searchQuestions, type QuestionFilters, type QuestionView } from "@/lib/queries";
 import QuestionCard from "@/components/QuestionCard";
 import AddToList from "@/components/AddToList";
 import QuestionSelector from "@/components/QuestionSelector";
@@ -10,6 +10,7 @@ import { EnunciadoEmImagem, textoVazio, urlRecorte } from "@/components/RecorteD
 import Destacado from "@/components/Destacado";
 import { chipsDosFiltros, temParametros } from "@/lib/filtros";
 import { termosDaBusca } from "@/lib/destaque";
+import { calcularRevisao } from "@/lib/revisao";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
@@ -28,11 +29,13 @@ export default async function Questoes({ searchParams }: { searchParams: SP }) {
     difficulty: one(sp.dificuldade) as QuestionFilters["difficulty"], q: one(sp.q), page: Number(one(sp.pagina)) || 1,
   };
   const session = await getSession();
-  const SITUACOES = { "nao-resolvidas": "Ainda não resolvi", erradas: "Que errei", certas: "Que acertei" } as const;
+  const SITUACOES = { revisar: "Para revisar hoje", "nao-resolvidas": "Ainda não resolvi", erradas: "Que errei", certas: "Que acertei" } as const;
   const ORDENS = { recentes: "Mais recentes", antigas: "Mais antigas", relevancia: "Mais parecidas com a busca" } as const;
   const situacao = one(sp.situacao) as keyof typeof SITUACOES | undefined;
   const ordem = one(sp.ordem) as keyof typeof ORDENS | undefined;
   if (session && situacao && situacao in SITUACOES) { f.userId = session.userId; f.situacao = situacao; }
+  // "Para revisar hoje" vem do caderno de erros (calculado das suas respostas), não de uma consulta SQL
+  if (session && f.situacao === "revisar") f.ids = calcularRevisao(await respostasDoAluno(session.userId), new Date()).filter((i) => i.estado === "vencida").map((i) => i.questionId);
   if (ordem && ordem in ORDENS) f.order = ordem;
   const destacar = termosDaBusca(f.q);
   const [res, subjects, works, years, topics, lists] = await Promise.all([
@@ -96,7 +99,8 @@ export default async function Questoes({ searchParams }: { searchParams: SP }) {
         <div className="card space-y-2 text-sm">
           <p className="font-bold">Nenhuma questão com esses filtros.</p>
           <p className="text-suave">{chips.length ? "Tire um filtro pelo × acima, ou " : ""}{f.q ? "tente menos palavras (a busca ignora acentos; use aspas só para frases exatas)." : "tente outros filtros."}</p>
-          {f.situacao && <p className="text-suave">O filtro “{SITUACOES[f.situacao]}” usa o que você já respondeu aqui.</p>}
+          {f.situacao === "revisar" && <p className="text-suave">Você está em dia com o caderno de erros. <Link href="/revisao" className="underline">Ver o caderno</Link></p>}
+          {f.situacao && f.situacao !== "revisar" && <p className="text-suave">O filtro “{SITUACOES[f.situacao]}” usa o que você já respondeu aqui.</p>}
           <Link href="/questoes" className="btn inline-block">Ver todas as questões</Link>
         </div>)}
       {res.items.map((q) => session

@@ -148,7 +148,12 @@ Ordem combinada: 6.0 dados reais → 6a → 6b → 6c → 6d → 6e → 6f → 6
   - **Texto maior:** controle "Tamanho do texto: A A A" no rodapé (100%, 112,5%, 125%), guardado no navegador e aplicado antes de pintar a página.
   - Correção da 6b: o `layout.tsx` ainda citava o `/og.png` que não existe (a imagem de compartilhamento é a gerada em `opengraph-image.tsx`).
   - Fica para a Etapa 8.8 (precisa de navegador/pessoas): axe-core em todas as páginas, leitor de tela NVDA, zoom 200%, aparelhos reais. Em especial: os grupos `role="radio"` do cartão de questão não têm navegação por setas (cada alternativa é um botão tabulável); avaliar se vale ajustar.
-- [ ] **6d — Estudo**: caderno de erros com revisão espaçada (as erradas voltam em 1, 3, 7 e 21 dias, com meta diária curta); listas; simulado de verdade (tempo real, cartão-resposta, relatório com tempo por item e acertos por disciplina); desempenho por disciplina/tema/obra/ano com gráfico de evolução; metas e nota prevista por curso (calculadora de escore e simulação de cursos já planejadas).
+- [~] **6d — Estudo** (em partes; aqui o plano e o que já está pronto):
+  - [~] **6d-1 Caderno de erros com revisão espaçada** (código pronto; falta você testar). Página `/revisao` (menu "Revisão"): para revisar hoje / agendadas / dominadas, próximos 7 dias, meta diária de 10 respostas e botão "Revisar agora" (`/questoes?situacao=revisar`). Regra em `src/lib/revisao.ts` (testada com ~20 cenários): entra no caderno ao errar ou acertar na dúvida; volta em 1, 3, 7 e 21 dias contados do início do dia (fuso de Brasília); acerto com certeza avança um degrau, errar volta ao primeiro, acerto na dúvida repete o degrau; 4 degraus = dominada; branco/discursiva não mudam nada. NÃO usa tabela nova: tudo vem de `user_answers`. Hoje o que "vence" não avisa o aluno fora do site (sem e-mail/notificação).
+  - [ ] 6d-2 Simulado de verdade (tempo real, cartão-resposta, relatório com tempo por item e acertos por disciplina).
+  - [ ] 6d-3 Desempenho (por disciplina/tema/obra/ano, gráfico de evolução).
+  - [ ] 6d-4 Metas e nota prevista por curso (calculadora de escore e simulação de cursos; liga com "Vale arriscar?" da 6e).
+  - Listas: já existem (/listas); revisar o uso depois dos itens acima.
 - [ ] **6e — Diferenciais do PAS** (as ideias fortes):
   1. Treino de Certo/Errado: depois de responder, destacar as palavras-armadilha ("sempre", "nunca", "apenas", "todos", "somente") e mostrar em QUAIS tipos de armadilha o aluno mais cai (começa com lista de palavras; não precisa de IA).
   2. Radar "o que mais cai": frequência por disciplina, tema e obra, ano a ano, filtrável e ligada ao ponto fraco do aluno (depende das disciplinas bem classificadas: Etapa 7).
