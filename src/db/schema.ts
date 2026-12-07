@@ -120,6 +120,10 @@ export const simulados = pgTable("simulados", {
   startedAt: timestamp("started_at").notNull().defaultNow(),
   finishedAt: timestamp("finished_at"),
   result: jsonb("result").$type<import("@/lib/scoring").ScoreResult>(),
+  /** tempo limite em minutos (null = sem limite); a hora oficial de início é startedAt, do servidor */
+  timeLimitMin: integer("time_limit_min"),
+  /** respostas guardadas enquanto o aluno faz a prova (some ao finalizar) */
+  draft: jsonb("draft").$type<import("@/lib/simulado").Rascunho>(),
 });
 
 export const simuladoItems = pgTable("simulado_items", {
