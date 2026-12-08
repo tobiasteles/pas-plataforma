@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, exists, inArray, sql, type SQL } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { condicaoBusca, limparBusca, relevanciaBusca } from "@/lib/busca";
+import type { Linha } from "@/lib/desempenho";
 
 export type QuestionFilters = {
   stage?: "PAS1" | "PAS2" | "PAS3";
@@ -141,4 +142,22 @@ export async function userStats(userId: string) {
     graded: graded.length,
     timeSec: rows.reduce((t, r) => t + r.timeSpentSec, 0),
   };
+}
+
+/** Respostas do aluno com o contexto de cada questão (ano, etapa, tipo, disciplinas, tópicos e obras), para a página de desempenho. */
+export async function linhasDeDesempenho(userId: string): Promise<Linha[]> {
+  const base = await db.select({ questionId: s.userAnswers.questionId, isCorrect: s.userAnswers.isCorrect, createdAt: s.userAnswers.createdAt, seg: s.userAnswers.timeSpentSec, year: s.questions.year, stage: s.questions.stage, itemType: s.questions.itemType })
+    .from(s.userAnswers).innerJoin(s.questions, eq(s.questions.id, s.userAnswers.questionId)).where(eq(s.userAnswers.userId, userId)).orderBy(asc(s.userAnswers.createdAt));
+  if (!base.length) return [];
+  const [subs, tops, obras] = await Promise.all([
+    db.selectDistinct({ questionId: s.userAnswers.questionId, nome: s.subjects.name, slug: s.subjects.slug }).from(s.userAnswers)
+      .innerJoin(s.questionSubjects, eq(s.questionSubjects.questionId, s.userAnswers.questionId)).innerJoin(s.subjects, eq(s.subjects.id, s.questionSubjects.subjectId)).where(eq(s.userAnswers.userId, userId)),
+    db.selectDistinct({ questionId: s.userAnswers.questionId, id: s.topics.id, nome: s.topics.name }).from(s.userAnswers)
+      .innerJoin(s.questionTopics, eq(s.questionTopics.questionId, s.userAnswers.questionId)).innerJoin(s.topics, eq(s.topics.id, s.questionTopics.topicId)).where(eq(s.userAnswers.userId, userId)),
+    db.selectDistinct({ questionId: s.userAnswers.questionId, id: s.works.id, titulo: s.works.title }).from(s.userAnswers)
+      .innerJoin(s.questionWorks, eq(s.questionWorks.questionId, s.userAnswers.questionId)).innerJoin(s.works, eq(s.works.id, s.questionWorks.workId)).where(eq(s.userAnswers.userId, userId)),
+  ]);
+  const por = <T extends { questionId: string }>(l: T[]) => { const m = new Map<string, T[]>(); for (const x of l) { const a = m.get(x.questionId); if (a) a.push(x); else m.set(x.questionId, [x]); } return m; };
+  const ms = por(subs), mt = por(tops), mo = por(obras);
+  return base.map((r) => ({ ...r, disciplinas: (ms.get(r.questionId) ?? []).map(({ nome, slug }) => ({ nome, slug })), topicos: (mt.get(r.questionId) ?? []).map(({ id, nome }) => ({ id, nome })), obras: (mo.get(r.questionId) ?? []).map(({ id, titulo }) => ({ id, titulo })) }));
 }
