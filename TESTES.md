@@ -19,18 +19,18 @@ Cada item tem um código (V1, A3, P5...). Use o mesmo código ao anotar um probl
 
 ## Parte 0 — Preparação
 
-- [ ] **0.1 ★** Banco de testes: crie uma *branch* no Neon (botão Branches) e coloque a URL dela em `DATABASE_URL` no `.env.local`. Rode o SQL de `drizzle/0003_professor.sql` nela. Se não criar, **pule a Parte 6.8** e tenha um backup.
-- [ ] **0.2** `npm run dev` abre sem erro no terminal e `http://127.0.0.1:3000` carrega.
-- [ ] **0.3 ★** Tenha pelo menos **2 provas importadas** (ex.: `pas1-2005`, `pas1-2006`) com questões dos tipos C/E, numérico, múltipla escolha e discursiva (veja 6.2).
-- [ ] **0.4** Crie 3 e-mails de teste que você consiga abrir: `aluno`, `professor`, `professor2`. (Dica Gmail: `seunome+aluno@gmail.com`, `seunome+prof@gmail.com`, `seunome+prof2@gmail.com`.)
-- [ ] **0.5** Rode os testes automáticos: `npm run teste:importar`, `npm run teste:professor`, `npm run teste:exportar` (todos "tudo certo") e `npx tsc --noEmit` (sem erro).
+- [x] **0.1 ★** Banco de testes: crie uma *branch* no Neon (botão Branches) e coloque a URL dela em `DATABASE_URL` no `.env.local`. Rode o SQL de `drizzle/0003_professor.sql` nela. Se não criar, **pule a Parte 6.8** e tenha um backup.
+- [x] **0.2** `npm run dev` abre sem erro no terminal e `http://127.0.0.1:3000` carrega.
+- [x] **0.3 ★** Tenha pelo menos **2 provas importadas** (ex.: `pas1-2005`, `pas1-2006`) com questões dos tipos C/E, numérico, múltipla escolha e discursiva (veja 6.2).
+- [x] **0.4** Crie 3 e-mails de teste que você consiga abrir: `aluno`, `professor`, `professor2`. (Dica Gmail: `seunome+aluno@gmail.com`, `seunome+prof@gmail.com`, `seunome+prof2@gmail.com`.) - Na parte de criação de contas, não tem um lance de esqueci a senha. 
+- [x] **0.5** Rode os testes automáticos: `npm run teste:importar`, `npm run teste:professor`, `npm run teste:exportar` (todos "tudo certo") e `npx tsc --noEmit` (sem erro).
 
 ---
 
 ## Parte 1 — Visitante (sem login, janela anônima)
 
-- [ ] **V1 ★** A página inicial abre, sem erro e sem texto quebrado.
-- [ ] **V2 ★** `/questoes`: aparece a lista, os filtros funcionam (etapa, disciplina, ano, tipo) e a busca por palavra acha questões. Paginação: próxima e anterior.
+- [x] **V1 ★** A página inicial abre, sem erro e sem texto quebrado. (O menu hamburgue do celular precisa aparecer mais suave)
+- [x] **V2 ★** `/questoes`: aparece a lista, os filtros funcionam (etapa, disciplina, ano, tipo) e a busca por palavra acha questões. Paginação: próxima e anterior.
 - [ ] **V3** Abra uma questão (`/questao/...`): texto, figuras e (se houver) texto de apoio aparecem. Voltar do navegador funciona.
 - [ ] **V4** `/provas` e uma prova (`/provas/...`); `/obras` e uma obra.
 - [ ] **V5** `/contato`, `/termos`, `/privacidade` abrem e têm texto.
