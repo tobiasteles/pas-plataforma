@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema as s } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { proximaPosicao } from "@/lib/listas";
 
 export async function criarLista(fd: FormData) {
   const { userId } = await requireUser();
@@ -17,7 +18,7 @@ export async function adicionarNaLista(listId: number, questionId: string) {
   const { userId } = await requireUser();
   const [l] = await db.select().from(s.lists).where(and(eq(s.lists.id, listId), eq(s.lists.userId, userId)));
   if (!l) throw new Error("Lista não encontrada");
-  await db.insert(s.listItems).values({ listId, questionId }).onConflictDoNothing();
+  await db.insert(s.listItems).values({ listId, questionId, position: await proximaPosicao(listId) }).onConflictDoNothing();
   revalidatePath(`/listas/${listId}`);
 }
 
@@ -39,6 +40,7 @@ export async function excluirLista(listId: number) {
    const [l] = await db.select().from(s.lists).where(and(eq(s.lists.id, listId), eq(s.lists.userId, userId)));
    if (!l) throw new Error("Lista não encontrada");
    if (questionIds.length === 0) return;
-   await db.insert(s.listItems).values(questionIds.map((questionId) => ({ listId, questionId }))).onConflictDoNothing();
+   const pos = await proximaPosicao(listId);
+   await db.insert(s.listItems).values(questionIds.map((questionId, i) => ({ listId, questionId, position: pos + i }))).onConflictDoNothing();
    revalidatePath(`/listas/${listId}`);
  }

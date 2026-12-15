@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
 """Uma linha de comando para processar uma pasta de PDFs de provas (sem IA, sem internet).
 
-    python processar_pasta.py PASTA_COM_PDFS PASTA_DE_SAIDA [--sem-imagens]
+    python processar_pasta.py PASTA_COM_PDFS PASTA_DE_SAIDA [--sem-imagens] [--enviar http://127.0.0.1:3000]
+
+Com --enviar, cada prova pronta é mandada ao site (POST /api/importar-extrator, chave em IMPORTAR_KEY ou --chave) e vira um
+lote para revisar em /admin/lotes. Veja enviar_para_site.py.
 
 Para cada *prova*.pdf: extrai, classifica por disciplina, grava prova.json + imagens + relatório.
 No fim confere as metas de qualidade e sai com código 1 se alguma falhar.
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -16,6 +20,7 @@ from classificar_v2 import classificar_prova, carregar_lexico
 import relatorio
 import gabarito_geo
 import renderizar_paginas
+import enviar_para_site
 
 META_FIG_MEDIA = 1.5
 
@@ -25,6 +30,9 @@ def main(argv=None):
     ap.add_argument("pasta")
     ap.add_argument("saida")
     ap.add_argument("--sem-imagens", action="store_true")
+    ap.add_argument("--enviar", metavar="URL_DO_SITE", help="manda cada prova ao site e cria o lote para revisão")
+    ap.add_argument("--chave", help="chave do site (padrão: variável de ambiente IMPORTAR_KEY)")
+    ap.add_argument("--sem-paginas-no-envio", action="store_true", help="não manda as páginas inteiras (editor de recorte); envio mais leve")
     a = ap.parse_args(argv)
     pdfs = sorted(p for p in Path(a.pasta).rglob("*.pdf") if "prova" in p.name.lower())
     if not pdfs:
@@ -74,6 +82,12 @@ def main(argv=None):
                 print("   aviso gabarito:", av)
         else:
             print("   (sem PDF de gabarito ao lado: questões ficam sem resposta)")
+        if a.enviar:
+            try:
+                resp = enviar_para_site.enviar_pasta(pasta, a.enviar, a.chave or os.environ.get("IMPORTAR_KEY", ""), com_paginas=not a.sem_paginas_no_envio)
+                print(f"   enviado ao site: {resp.get('novos', 0)} novas, {resp.get('atualizados', 0)} atualizadas. Revise em {a.enviar.rstrip('/')}{resp.get('url', '/admin/lotes')}")
+            except Exception as e:  # um envio que falha não derruba as outras provas
+                falhas.append(f"{p.name}: não consegui enviar ao site ({e})")
         resumo.append(rel)
         print(f"{r['meta']['id_prova']}: {rel['itens_extraidos']} itens, {rel['revisar']} p/ revisar, "
               f"figuras/questão {rel['figuras_por_questao_media']}, lacunas {len(rel['lacunas'])}")

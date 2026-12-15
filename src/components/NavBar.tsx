@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import { GraduationCap, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import { sair } from "@/actions/auth";
+import { ehProfessor, type Papel } from "@/lib/papeis";
 
-type Usuario = { name: string; role: "student" | "admin" } | null;
+type Usuario = { name: string; role: Papel } | null;
 const PUBLICOS = [{ href: "/questoes", rotulo: "Questões" }, { href: "/provas", rotulo: "Provas" }, { href: "/obras", rotulo: "Obras" }];
 const PRIVADOS = [{ href: "/simulados", rotulo: "Simulados" }, { href: "/listas", rotulo: "Listas" }, { href: "/revisao", rotulo: "Revisão" }, { href: "/desempenho", rotulo: "Desempenho" }, { href: "/cursos", rotulo: "Cursos" }];
 
@@ -53,6 +54,10 @@ export default function NavBar({ usuario }: { usuario: Usuario }) {
         <div className="ml-auto hidden items-center gap-2 md:flex">
           {usuario ? (
             <>
+              {ehProfessor(usuario.role) && (
+                <Link href="/professor" className={cx("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors hover:bg-mata-tinta", ativo("/professor") ? "bg-mata-tinta text-mata" : "text-suave hover:text-mata")}>
+                  <GraduationCap className="h-4 w-4" aria-hidden /> Professor
+                </Link>)}
               {usuario.role === "admin" && (
                 <Link href="/admin" className={cx("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors hover:bg-mata-tinta", ativo("/admin") ? "bg-mata-tinta text-mata" : "text-suave hover:text-mata")}>
                   <ShieldCheck className="h-4 w-4" aria-hidden /> Admin
@@ -81,7 +86,7 @@ export default function NavBar({ usuario }: { usuario: Usuario }) {
 
       <div id="menu-movel" hidden={!aberto} className="border-t border-linha bg-papel md:hidden">
         <ul className="mx-auto max-w-5xl px-2 py-2">
-          {[...links, ...(usuario?.role === "admin" ? [{ href: "/admin", rotulo: "Admin" }] : [])].map((l) => (
+          {[...links, ...(ehProfessor(usuario?.role) ? [{ href: "/professor", rotulo: "Professor" }] : []), ...(usuario?.role === "admin" ? [{ href: "/admin", rotulo: "Admin" }] : [])].map((l) => (
             <li key={l.href}><Link href={l.href} className={cx("block rounded-lg px-3 py-3 text-base", ativo(l.href) ? "bg-mata-tinta font-bold text-mata" : "text-grafite")}>{l.rotulo}</Link></li>))}
         </ul>
         <div className="mx-auto flex max-w-5xl items-center gap-3 border-t border-linha px-4 py-3">

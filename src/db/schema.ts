@@ -8,7 +8,7 @@ export const stageEnum = pgEnum("stage", ["PAS1", "PAS2", "PAS3"]);
 export const itemTypeEnum = pgEnum("item_type", ["A", "B", "C", "D"]);
 export const difficultyEnum = pgEnum("difficulty", ["facil", "media", "dificil"]);
 export const workTypeEnum = pgEnum("work_type", ["visual", "musical", "literaria", "teatral", "cinema"]);
-export const roleEnum = pgEnum("role", ["student", "admin"]);
+export const roleEnum = pgEnum("role", ["student", "admin", "professor"]);
 export const answerStatusEnum = pgEnum("answer_status", ["certeza", "duvida", "branco"]);
 
 export const users = pgTable("users", {
@@ -150,12 +150,21 @@ export const lists = pgTable("lists", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  /** estudo = lista do aluno; lista | prova = painel do professor (/professor) */
+  kind: text("kind").notNull().default("estudo"),
+  institution: text("institution"),
+  className: text("class_name"),
+  subjectName: text("subject_name"),
+  applyDate: text("apply_date"), // AAAA-MM-DD
+  instructions: text("instructions"),
+  options: jsonb("options").$type<import("@/lib/avaliacao").OpcoesAvaliacao>().notNull().default({ gabarito: true, campoAluno: true, mostrarFonte: true }),
 });
 
 export const listItems = pgTable("list_items", {
   listId: integer("list_id").notNull().references(() => lists.id, { onDelete: "cascade" }),
   questionId: text("question_id").notNull().references(() => questions.id, { onDelete: "cascade" }),
   addedAt: timestamp("added_at").notNull().defaultNow(),
+  position: integer("position").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.listId, t.questionId] })]);
 
 /** Cursos e notas de corte: cadastrados pelo admin (você mesmo mantém os números oficiais). */

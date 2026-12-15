@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { criarLista } from "@/actions/lists";
@@ -7,7 +7,7 @@ import { criarLista } from "@/actions/lists";
 export default async function Listas() {
   const { userId } = await requireUser();
   const rows = await db.select({ id: s.lists.id, name: s.lists.name, n: sql<number>`(select count(*)::int from list_items li where li.list_id = lists.id)` })
-    .from(s.lists).where(eq(s.lists.userId, userId)).orderBy(s.lists.createdAt);
+    .from(s.lists).where(and(eq(s.lists.userId, userId), eq(s.lists.kind, "estudo"))).orderBy(s.lists.createdAt);
   return (
     <>
       <h1 className="text-2xl font-bold">Minhas listas de exercícios</h1>

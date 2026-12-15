@@ -12,3 +12,5 @@ extrator/tests/_saida/
 saida/
 
 *.patch
+
+*.zip

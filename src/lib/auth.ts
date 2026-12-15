@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
+import { ehProfessor, type Papel } from "@/lib/papeis";
 
 const COOKIE = "session";
 const key = () => {
@@ -11,7 +12,7 @@ const key = () => {
   return new TextEncoder().encode(secret ?? "dev-inseguro");
 };
 
-export type Session = { userId: string; role: "student" | "admin"; name: string };
+export type Session = { userId: string; role: Papel; name: string };
 
 export const hashPassword = (p: string) => bcrypt.hash(p, 10);
 export const checkPassword = (p: string, h: string) => bcrypt.compare(p, h);
@@ -35,5 +36,10 @@ export async function requireUser(): Promise<Session> {
 export async function requireAdmin(): Promise<Session> {
   const s = await requireUser();
   if (s.role !== "admin") redirect("/");
+  return s;
+}
+export async function requireProfessor(): Promise<Session> {
+  const s = await requireUser();
+  if (!ehProfessor(s.role)) redirect("/");
   return s;
 }

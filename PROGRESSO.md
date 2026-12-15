@@ -281,3 +281,24 @@ Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos pr
 - Componente único: `src/components/RecorteDaQuestao.tsx`. Aplicado em: `ItemCard` (aluno logado em /questao/[id] e o preview do lote), `QuestionCard` (/questoes logado, simulados, obras, listas), /questao/[id] sem login e a lista de /questoes sem login. SEO: sem texto, a descrição vira "Item N de <prova>".
 - O botão só existe para questões que TÊM recorte no banco. Na importação, o recorte só é guardado quando há motivo (recorte manual, alerta, texto com (cid:N)) ou se você marcar "guardar recortes de todas" na importação do lote.
 - Texto com lixo `(cid:N)` continua aparecendo (com o botão). Se quiser que esse caso também troque o texto pela imagem, é uma linha a mudar em `textoVazio`.
+
+## Etapa 6f-1 (professor: papel + importação direta do extrator)
+- Papel novo `professor` no enum `role` (`src/db/schema.ts`; aplicar com `npm run db:push`). `src/lib/papeis.ts` (`Papel`, `ehProfessor`), `requireProfessor()` em `lib/auth.ts` (professor OU admin), `/professor` protegido no `middleware.ts`.
+- Promover alguém: `npx tsx scripts/definir-papel.ts email@exemplo.com professor` (a conta precisa existir; voltar com `student`). Quem tem `ADMIN_EMAIL` continua admin.
+- `POST /api/importar-extrator` (`src/app/api/importar-extrator/route.ts`, regras puras em `lib/importar.ts`, núcleo em `lib/lote-criar.ts`): chave `IMPORTAR_KEY` no cabeçalho `x-api-key`; sem a variável o endpoint fica desligado (503). Grava em `IMPORT_DIR` e cria o MESMO lote de rascunho de sempre (revisão em /admin/lotes). Só aceita imagens/.json em `imagens/`, `recortes/`, `paginas/` (nunca `manuais/`). Não funciona na Vercel (grava em disco).
+- Extrator: `python processar_pasta.py PDFS SAIDA --enviar http://127.0.0.1:3000` (ou `python enviar_para_site.py SAIDA/pas3-2023 URL`). Testes: `npm run teste:importar` e `python -m unittest discover -s tests`.
+
+## Etapa 6f-2 (painel do professor: listas e provas)
+- Rodar ANTES do código novo, no Neon > SQL Editor: `drizzle/0003_professor.sql` (só adiciona colunas em `lists` e `list_items`). Não usar `npm run db:push` (ele quer apagar `search_tsv`).
+- `/professor` (lista, cria) e `/professor/[id]` (cabeçalho, instruções, opções de exportação, busca com os filtros de /questoes, adicionar, remover e reordenar com ↑/↓). Ações em `src/actions/professor.ts` (sempre conferem que a avaliação é do professor logado); regras puras em `src/lib/avaliacao.ts` (`npm run teste:professor`).
+- Usa as mesmas tabelas das listas do aluno: `lists.kind` = `estudo` (aluno, aparece em /listas) | `lista` | `prova` (só em /professor). `list_items.position` guarda a ordem; as ações antigas de /questoes agora também adicionam no fim.
+- As opções (`gabarito`, `campoAluno`, `mostrarFonte`) ficam em `lists.options` e serão lidas pela exportação (Fase 3).
+
+## Etapa 6f-3 (professor: exportar PDF e Word com marca d'água)
+- Novas dependências: `docx` (gera o .docx) e `sharp` (converte WebP em PNG, que o Word aceita). Depois de aplicar o patch: `npm install`.
+- `GabaritoPdf.tsx` NÃO gera PDF (é a tela do admin que lê o PDF de gabarito); por isso o PDF sai de uma página de impressão em HTML/CSS, sem biblioteca de PDF.
+- Modelo comum `src/lib/documento.ts` (numeração 1..n, contexto sem repetir, gabarito, nome do arquivo); `lib/exportar-html.ts` (impressão) e `lib/exportar-docx.ts` (Word); carga em `lib/carregar-avaliacao.ts` (só o dono; professor/admin).
+- Rotas: `/professor/[id]/imprimir` (botão "Imprimir / Salvar como PDF"; a marca d'água fixa repete em todas as páginas) e `/professor/[id]/docx` (download; marca d'água no cabeçalho, atrás do texto; rodapé com página X de Y). Botões na tela `/professor/[id]`.
+- Marca d'água do Word = `public/marca-dagua.png`. Se o nome do site mudar: `python scripts/marca_dagua.py "Novo Nome"` (precisa do Pillow). A do PDF é texto (`SITE_NOME` + domínio de `NEXT_PUBLIC_SITE_URL` quando não for localhost).
+- Figura que sumiu ou não abre vira o aviso "[figura indisponível]" (não derruba a exportação). Questão sem gabarito sai com "—".
+- Testes: `npm run teste:exportar` (gera um .docx de verdade; com `DOCX_SAIDA=arquivo.docx` grava o arquivo para abrir e conferir).
