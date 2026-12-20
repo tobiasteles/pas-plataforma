@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+/** Endereço do site sem a barra final (com ela, os links ficariam https://site//questoes). */
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").trim().replace(/\/+$/, "");
 export const NOME = "Triênio";
 
 /** Home: título com a intenção de busca (questões + PAS + UnB), descrição com benefício e escopo. */

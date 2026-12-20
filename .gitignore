@@ -13,4 +13,6 @@ saida/
 
 *.patch
 
+*.ziprobo/relatorio/
+
 *.zip

@@ -42,6 +42,9 @@ body{margin:0;font:11pt/1.45 Georgia,"Times New Roman",serif;color:#111;backgrou
 @media print{.barra{display:none}.pagina{max-width:none;padding:0}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{@bottom-right{content:counter(page);font:8pt Arial}}}
 `;
 
+/** Tamanho (px) da marca d'água diagonal: cabe na diagonal da folha mesmo com nome + endereço compridos. */
+export const tamanhoMarca = (texto: string) => Math.max(34, Math.min(96, Math.floor(1000 / (Math.max(texto.length, 1) * 0.62))));
+
 export function montarHtml(doc: Documento, marca: string, voltar = "/professor"): string {
   const { meta, blocos } = doc;
   const o = meta.options;
@@ -61,7 +64,7 @@ export function montarHtml(doc: Documento, marca: string, voltar = "/professor")
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(meta.name)}</title><style>${CSS}</style></head><body>
-<div class="marca" aria-hidden="true">${esc(marca)}</div>
+<div class="marca" style="font-size:${tamanhoMarca(marca)}px" aria-hidden="true">${esc(marca)}</div>
 <div class="barra"><button type="button" onclick="imprimir()">Imprimir / Salvar como PDF</button><a href="${esc(voltar)}">← Voltar</a><small>Na janela de impressão, escolha “Salvar como PDF”.</small></div>
 <div class="pagina">
 <header class="cab">${meta.institution ? `<div class="inst">${esc(meta.institution)}</div>` : ""}<h1>${esc(meta.name)}</h1>${m ? `<div class="meta">${esc(m)}</div>` : ""}${o.campoAluno ? `<div class="aluno"><span>Nome:</span><span>Matrícula:</span></div>` : ""}</header>

@@ -302,3 +302,9 @@ Pendências do usuário: revogar chaves NVIDIA/Groq/Ollama; conferir rótulos pr
 - Marca d'água do Word = `public/marca-dagua.png`. Se o nome do site mudar: `python scripts/marca_dagua.py "Novo Nome"` (precisa do Pillow). A do PDF é texto (`SITE_NOME` + domínio de `NEXT_PUBLIC_SITE_URL` quando não for localhost).
 - Figura que sumiu ou não abre vira o aviso "[figura indisponível]" (não derruba a exportação). Questão sem gabarito sai com "—".
 - Testes: `npm run teste:exportar` (gera um .docx de verdade; com `DOCX_SAIDA=arquivo.docx` grava o arquivo para abrir e conferir).
+
+## Etapa 6f-4 (robô de testes)
+- `TESTES.md` = checklist humano (partes 0 a 10, ★ = crítico). `robo/` = o robô: camada código (tsc + `teste:*` + `npm audit`), rotas (cookie assinado por papel: quem entra e quem é barrado, Word/PDF, XSS, API, links) e navegador (Playwright: cadastro, login, responder, listas, painel do professor, exportações, celular). Relatório em `robo/relatorio/ULTIMO-RELATORIO.md`. Veja `robo/LEIA-ME.md`.
+- Uso: `npm install` e `npx playwright install chromium` (uma vez); `npm run dev` num terminal e `npm run robo` em outro. Só mexe em contas `robo.…@example.com` e apaga no fim.
+- `robo/` fica fora do `tsconfig.json` (não entra no `next build`); tipos próprios em `robo/tsconfig.json` (`npx tsc -p robo/tsconfig.json`).
+- Achados: pacote `drizzle-orm` com vulnerabilidade alta (corrige em 0.45.4); páginas de lista/avaliação alheias respondem 200 com a tela "não encontrada" (por causa do `loading.tsx` da raiz); o papel do usuário vem do cookie (30 dias) e não é conferido no banco; `drizzle/0002_busca.sql` não estava no zip.

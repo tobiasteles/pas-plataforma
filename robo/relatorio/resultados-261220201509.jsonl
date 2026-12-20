@@ -1,0 +1,65 @@
+{"codigo":"K6","camada":"codigo","titulo":"NEXT_PUBLIC_SITE_URL não é um endereço de exemplo","estado":"ok","detalhe":"https://pas-plataforma.vercel.app/"}
+{"codigo":"K1","camada":"codigo","titulo":"TypeScript sem erros (tsc)","estado":"ok","ms":7941}
+{"codigo":"K2","camada":"codigo","titulo":"Testes da importação pela API (teste:importar)","estado":"ok","ms":668}
+{"codigo":"K3","camada":"codigo","titulo":"Testes do painel do professor (teste:professor)","estado":"ok","ms":737}
+{"codigo":"K4","camada":"codigo","titulo":"Testes da exportação Word/PDF (teste:exportar)","estado":"ok","ms":940}
+{"codigo":"K5","camada":"codigo","titulo":"Pacotes com vulnerabilidade conhecida (npm audit)","estado":"aviso","detalhe":"0 crítica(s) e 2 alta(s): drizzle-orm (high; corrige com drizzle-orm@0.45.4), postcss (high) — rode \"npm audit\" para ver o detalhe","ms":1977}
+{"codigo":"V1","camada":"rotas","titulo":"Página inicial abre sem erro","estado":"ok","ms":307}
+{"codigo":"V2","camada":"rotas","titulo":"Questões: lista, filtros, busca e páginas","estado":"ok","ms":2661}
+{"codigo":"S2","camada":"rotas","titulo":"Busca com texto estranho não dá erro 500","estado":"ok","ms":3195}
+{"codigo":"V3","camada":"rotas","titulo":"Página de uma questão","estado":"ok","ms":1802}
+{"codigo":"V4","camada":"rotas","titulo":"Provas e obras","estado":"ok","ms":2538}
+{"codigo":"V5","camada":"rotas","titulo":"Contato, termos e privacidade","estado":"ok","ms":1457}
+{"codigo":"V6","camada":"rotas","titulo":"Páginas privadas mandam o visitante para /entrar","estado":"ok","ms":61}
+{"codigo":"V7","camada":"rotas","titulo":"/revisao sem login manda para /entrar","estado":"ok","ms":664}
+{"codigo":"V8","camada":"rotas","titulo":"Admin e professor barram o visitante (inclusive Word e PDF)","estado":"ok","ms":52}
+{"codigo":"V9","camada":"rotas","titulo":"Endereço inexistente dá 404 amigável","estado":"ok","ms":545}
+{"codigo":"V10","camada":"rotas","titulo":"Menu do visitante: sem Admin nem Professor","estado":"ok","ms":170}
+{"codigo":"A0","camada":"rotas","titulo":"Aluno abre as páginas dele","estado":"ok","ms":4654}
+{"codigo":"A13","camada":"rotas","titulo":"Aluno barrado no /admin (volta para a inicial)","estado":"ok","ms":70}
+{"codigo":"A14","camada":"rotas","titulo":"Aluno barrado no /professor, Word e PDF","estado":"ok","ms":34}
+{"codigo":"A15","camada":"rotas","titulo":"Aluno não abre lista de outra pessoa","estado":"aviso","detalhe":"Bloqueou certo e não vazou nada, mas respondeu 200 (\"soft 404\") em vez de 404, por causa do loading.tsx da raiz. Não é falha de segurança; só afeta quem lê o código HTTP.","ms":1489}
+{"codigo":"A16","camada":"rotas","titulo":"Listas do aluno e do professor não se misturam","estado":"ok","ms":1136}
+{"codigo":"V10b","camada":"rotas","titulo":"Menu do aluno: sem Admin nem Professor","estado":"ok","ms":332}
+{"codigo":"P1","camada":"rotas","titulo":"Professor: painel abre, link no menu, /admin barrado","estado":"ok","ms":116}
+{"codigo":"P14","camada":"rotas","titulo":"Outro professor não acessa avaliação alheia (nem Word nem PDF)","estado":"aviso","detalhe":"Bloqueou certo e não vazou nada, mas respondeu 200 (\"soft 404\") em vez de 404, por causa do loading.tsx da raiz. Não é falha de segurança; só afeta quem lê o código HTTP.","ms":5861}
+{"codigo":"P7a","camada":"rotas","titulo":"Word (.docx) baixa e é um arquivo válido com marca d'água","estado":"ok","detalhe":"1484 KB, 6 imagens","ms":1308}
+{"codigo":"P8a","camada":"rotas","titulo":"Página de impressão (PDF) completa e com marca d'água","estado":"ok","ms":156}
+{"codigo":"P12","camada":"rotas","titulo":"Todas as figuras da avaliação abrem (nenhuma imagem quebrada)","estado":"ok","detalhe":"5 figuras conferidas","ms":2955}
+{"codigo":"P10","camada":"rotas","titulo":"Avaliação sem questões exporta sem quebrar","estado":"ok","ms":429}
+{"codigo":"S1","camada":"rotas","titulo":"Texto malicioso aparece como texto, nunca como código","estado":"ok","ms":1015}
+{"codigo":"AD1","camada":"rotas","titulo":"Admin abre todas as páginas do painel (e os links dele)","estado":"ok","detalhe":"9 páginas","ms":9525}
+{"codigo":"AD1b","camada":"rotas","titulo":"Páginas de detalhe do admin (prova, questão, lote)","estado":"ok","detalhe":"6 páginas","ms":4100}
+{"codigo":"S7","camada":"rotas","titulo":"API: figura inexistente e rotas de lote sem permissão","estado":"ok","ms":4837}
+{"codigo":"I3","camada":"rotas","titulo":"Importação por API: recusa sem chave","estado":"ok","ms":988}
+{"codigo":"I2","camada":"rotas","titulo":"Importação por API: chave errada e caminhos perigosos","estado":"ok","ms":59}
+{"codigo":"L1","camada":"rotas","titulo":"Rastreador de links: nenhum link quebrado (visitante, aluno, professor, admin)","estado":"ok","detalhe":"156 páginas visitadas","ms":29237}
+{"codigo":"Q0","camada":"dados","titulo":"Banco de questões lido","estado":"ok","detalhe":"81 questões em 3 provas"}
+{"codigo":"Q1","camada":"dados","titulo":"Questões sem gabarito","estado":"aviso","detalhe":"81 de 81 questões (100.0%). Provas mais afetadas: PAS 1 – 2006 (46); PAS 1 – 2007 (20); PAS 1 – 2005 (15). Exemplos para abrir em /admin/questoes/ID: pas1-2006-esp-q002, pas1-2005-q014, pas1-2007-esp-q007, pas1-2007-ing-q001. No exportar, o gabarito sai como “—”. Importe/aprove o gabarito da prova em /admin/lotes."}
+{"codigo":"Q2","camada":"dados","titulo":"Lixo de PDF no texto, como (cid:82)","estado":"aviso","detalhe":"3 de 81 questões (3.7%). Provas mais afetadas: PAS 1 – 2007 (3). Exemplos para abrir em /admin/questoes/ID: pas1-2007-ing-q003, pas1-2007-esp-q003, pas1-2007-ing-q004. Um símbolo especial do PDF não foi convertido. Corrija o texto na edição da questão ou melhore o extrator."}
+{"codigo":"Q3","camada":"dados","titulo":"Cabeçalho ou rodapé da prova dentro do enunciado","estado":"aviso","detalhe":"6 de 81 questões (7.4%). Provas mais afetadas: PAS 1 – 2006 (3); PAS 1 – 2007 (3). Exemplos para abrir em /admin/questoes/ID: pas1-2007-fra-q004, pas1-2006-q019, pas1-2007-ing-q004, pas1-2006-q048. Texto do cabeçalho da página colou no fim da questão."}
+{"codigo":"Q4","camada":"dados","titulo":"Enunciado muito longo (possível texto de apoio colado no item)","estado":"aviso","detalhe":"2 de 81 questões (2.5%). Provas mais afetadas: PAS 1 – 2006 (1); PAS 1 – 2007 (1). Exemplos para abrir em /admin/questoes/ID: pas1-2006-q040, pas1-2007-esp-q002. Em itens de prova de língua, o texto base do grupo seguinte às vezes vira parte do item anterior."}
+{"codigo":"Q5","camada":"dados","titulo":"Gabarito incompatível com o tipo do item","estado":"ok","detalhe":"nenhuma"}
+{"codigo":"Q6","camada":"dados","titulo":"Múltipla escolha sem alternativas","estado":"ok","detalhe":"nenhuma"}
+{"codigo":"Q7","camada":"dados","titulo":"O texto fala de mapa/figura/gráfico, mas a questão não tem imagem","estado":"aviso","detalhe":"2 de 81 questões (2.5%). Provas mais afetadas: PAS 1 – 2007 (2). Exemplos para abrir em /admin/questoes/ID: pas1-2007-esp-q001, pas1-2007-esp-q002. Pode ser uma figura que o extrator não pegou (ou só uma menção solta ao texto). Confira os exemplos."}
+{"codigo":"Q8","camada":"dados","titulo":"Figuras citadas pelas questões abrem","estado":"ok","detalhe":"86 figuras sorteadas conferidas"}
+{"codigo":"C1","camada":"navegador","titulo":"Cadastro com dados válidos cria a conta e entra logado","estado":"ok","ms":2030}
+{"codigo":"C4","camada":"navegador","titulo":"Nome com HTML aparece como texto, sem virar formatação","estado":"ok","ms":3336}
+{"codigo":"C5","camada":"navegador","titulo":"Sair volta ao visitante e o Voltar não mostra páginas privadas","estado":"ok","ms":2708}
+{"codigo":"C2","camada":"navegador","titulo":"Cadastro com e-mail repetido mostra mensagem clara","estado":"ok","ms":778}
+{"codigo":"C3","camada":"navegador","titulo":"Senha curta e e-mail inválido não criam conta","estado":"ok","ms":862}
+{"codigo":"C6","camada":"navegador","titulo":"Senha errada dá erro genérico; senha certa entra","estado":"ok","ms":1538}
+{"codigo":"C7","camada":"navegador","titulo":"E-mail em maiúsculas entra normalmente","estado":"ok","ms":898}
+{"codigo":"A1","camada":"navegador","titulo":"Responder questões de cada tipo (C/E, numérica, múltipla escolha, discursiva) grava a resposta","estado":"ok","ms":7667}
+{"codigo":"A5","camada":"navegador","titulo":"Lista de estudo: criar, adicionar questão, remover e excluir","estado":"ok","ms":3646}
+{"codigo":"S1b","camada":"navegador","titulo":"Nome de lista malicioso não executa código na tela","estado":"ok","ms":2114}
+{"codigo":"P2","camada":"navegador","titulo":"Criar uma prova pelo painel","estado":"ok","ms":1089}
+{"codigo":"P3","camada":"navegador","titulo":"Salvar o cabeçalho e as opções; tudo continua ao recarregar","estado":"ok","ms":1444}
+{"codigo":"P5","camada":"navegador","titulo":"Buscar no banco e adicionar questões","estado":"ok","ms":3987}
+{"codigo":"P6","camada":"navegador","titulo":"Reordenar (↑ ↓) e remover; a ordem fica salva","estado":"ok","ms":2578}
+{"codigo":"P7","camada":"navegador","titulo":"Baixar o Word (.docx) pelo botão","estado":"ok","ms":1340}
+{"codigo":"P8","camada":"navegador","titulo":"Abrir a página de impressão (PDF) e gerar o PDF","estado":"ok","ms":1511}
+{"codigo":"P9","camada":"navegador","titulo":"Desligar as opções tira gabarito, fonte e campo do aluno dos dois formatos","estado":"ok","ms":1599}
+{"codigo":"P15","camada":"navegador","titulo":"Excluir a avaliação pede confirmação e a remove","estado":"ok","ms":1163}
+{"codigo":"M1","camada":"navegador","titulo":"Páginas principais sem rolagem lateral e menu abre no celular","estado":"ok","ms":5070}
+{"codigo":"L0","camada":"limpeza","titulo":"Contas de teste apagadas e nada sobrou","estado":"ok","detalhe":"6 conta(s) apagadas"}

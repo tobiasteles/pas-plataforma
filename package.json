@@ -12,7 +12,9 @@
     "a11y:contraste": "tsx scripts/contraste.ts",
     "teste:importar": "tsx scripts/teste-importar.ts",
     "teste:professor": "tsx scripts/teste-avaliacao.ts",
-    "teste:exportar": "tsx scripts/teste-exportar.ts"
+    "teste:exportar": "tsx scripts/teste-exportar.ts",
+    "robo": "tsx robo/executar.ts",
+    "robo:rotas": "tsx robo/executar.ts --so-rotas"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
@@ -28,6 +30,7 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

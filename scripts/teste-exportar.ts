@@ -7,7 +7,7 @@ import zlib from "node:zlib";
 import sharp from "sharp";
 import { OPCOES_PADRAO } from "../src/lib/avaliacao";
 import { montarBlocos, nomeArquivo, nomeImagem, textoGabarito, type QuestaoDoc } from "../src/lib/documento";
-import { esc, montarHtml } from "../src/lib/exportar-html";
+import { esc, montarHtml, tamanhoMarca } from "../src/lib/exportar-html";
 import { montarDocx } from "../src/lib/exportar-docx";
 
 /** Leitor mínimo de .zip (docx): nome → conteúdo. Evita depender de biblioteca de zip no teste. */
@@ -53,6 +53,9 @@ assert.equal(esc(`<a href="x">&'`), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;");
 const meta = { name: "Prova <1>", kind: "prova", institution: "Colégio Teste", className: "2º B", subjectName: "Matemática", applyDate: "2026-12-14", instructions: "Sem calculadora.", options: OPCOES_PADRAO };
 const html = montarHtml({ meta, blocos }, "Triênio · exemplo.com", "/professor/7");
 assert.ok(html.includes('class="marca"') && html.includes("Triênio · exemplo.com"), "marca d'água presente");
+assert.equal(tamanhoMarca("Triênio"), 96, "nome curto: tamanho cheio");
+assert.ok(tamanhoMarca("Triênio · seu-dominio.com.br") < 70 && tamanhoMarca("x".repeat(200)) === 34, "texto longo: letra menor (nunca passa da folha)");
+assert.ok(html.includes('style="font-size:'), "tamanho da marca vai inline");
 assert.ok(html.includes("Prova &lt;1&gt;") && !html.includes("<b>com</b>"), "escapa HTML do professor e da questão");
 assert.ok(html.includes("Colégio Teste") && html.includes("Turma: 2º B") && html.includes("Data: 14/12/2026") && html.includes("Sem calculadora."));
 assert.ok(html.includes("Nome:") && html.includes("Matrícula:"), "campo do aluno");
